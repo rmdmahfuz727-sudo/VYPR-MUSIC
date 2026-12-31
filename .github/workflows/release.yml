@@ -77,8 +77,8 @@ jobs:
       - name: Prepare artifacts and checksums
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/prod/debug/app-prod-universal-debug.apk dist/MOONWAVE-debug.apk
-          cp app/build/outputs/apk/prod/release/app-prod-universal-release*.apk dist/MOONWAVE-release.apk
+          cp app/build/outputs/apk/prod/debug/app-prod-universal-debug.apk dist/VYPR-MUSIC-debug.apk
+          cp app/build/outputs/apk/prod/release/app-prod-universal-release*.apk dist/VYPR-MUSIC-release.apk
           cd dist
           sha256sum *.apk > checksums.txt
           ls -lh
@@ -86,7 +86,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: MOONWAVE-Android-APKs
+          name: VYPR-MUSIC-Android-APKs
           path: dist/
           retention-days: 14
 
@@ -97,8 +97,8 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v2.4.0' }}
           name: VYPR MUSIC ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v2.4.0' }}
           files: |
-            dist/MOONWAVE-release.apk
-            dist/MOONWAVE-debug.apk
+            dist/VYPR-MUSIC-release.apk
+            dist/VYPR-MUSIC-debug.apk
             dist/checksums.txt
           body: |
             # VYPR MUSIC (formerly MOONWAVE)
@@ -113,6 +113,6 @@ jobs:
             Lead Developer: [Mahfuz Rahman](https://github.com/rmdmahfuz727-sudo)
             Repository: https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC
 
-            Signed with the MOONWAVE release key configured in this repository's secrets.
+            Signed with the release key configured in this repository's secrets.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

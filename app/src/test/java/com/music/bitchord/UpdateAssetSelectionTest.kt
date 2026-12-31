@@ -51,14 +51,14 @@ class UpdateAssetSelectionTest {
         val moonwave = Json.parseToJsonElement(
             """
             {"assets":[
-              {"name":"MOONWAVE-debug.apk","browser_download_url":"https://x/debug","state":"uploaded","size":10},
-              {"name":"MOONWAVE-release.apk","browser_download_url":"https://x/release","state":"uploaded","size":20},
+              {"name":"VYPR-MUSIC-debug.apk","browser_download_url":"https://x/debug","state":"uploaded","size":10},
+              {"name":"VYPR-MUSIC-release.apk","browser_download_url":"https://x/release","state":"uploaded","size":20},
               {"name":"checksums.txt","browser_download_url":"https://x/sums","state":"uploaded","size":1}
             ]}
             """.trimIndent(),
         ).jsonObject
-        val asset = AppUpdateChecker.selectUpdateApk(moonwave, listOf("arm64-v8a"), "MOONWAVE-")
-        assertEquals("MOONWAVE-release.apk", asset?.name)
+        val asset = AppUpdateChecker.selectUpdateApk(moonwave, listOf("arm64-v8a"), "VYPR-MUSIC-")
+        assertEquals("VYPR-MUSIC-release.apk", asset?.name)
         assertEquals("https://x/release", asset?.url)
     }
 
@@ -84,7 +84,7 @@ class UpdateAssetSelectionTest {
             body = sameVersionJson,
             currentVersion = "2.3.6",
             supportedAbis = listOf("arm64-v8a"),
-            apkPrefix = "MOONWAVE-",
+            apkPrefix = "VYPR-MUSIC-",
         )
         val already = latestState as AppUpdateChecker.CheckState.AlreadyLatest
         assertEquals("2.3.6", already.latestVersion)
@@ -96,7 +96,7 @@ class UpdateAssetSelectionTest {
               "html_url": "https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases/tag/v2.4.0",
               "body": "New player animations",
               "assets": [
-                {"name":"MOONWAVE-v2.4.0_arm64-v8a.apk","browser_download_url":"https://x/2.4-arm64.apk","state":"uploaded","digest":"sha256:${"e".repeat(64)}","size":12345}
+                {"name":"VYPR-MUSIC-v2.4.0_arm64-v8a.apk","browser_download_url":"https://x/2.4-arm64.apk","state":"uploaded","digest":"sha256:${"e".repeat(64)}","size":12345}
               ]
             }
         """.trimIndent()
@@ -104,7 +104,7 @@ class UpdateAssetSelectionTest {
             body = newerVersionJson,
             currentVersion = "2.3.6",
             supportedAbis = listOf("arm64-v8a"),
-            apkPrefix = "MOONWAVE-",
+            apkPrefix = "VYPR-MUSIC-",
         ) as AppUpdateChecker.CheckState.UpdateAvailable
         assertEquals("2.4.0", availableState.info.version)
         assertEquals("https://x/2.4-arm64.apk", availableState.info.apkUrl)
@@ -114,7 +114,7 @@ class UpdateAssetSelectionTest {
             body = "not valid json",
             currentVersion = "2.3.6",
             supportedAbis = emptyList(),
-            apkPrefix = "MOONWAVE-",
+            apkPrefix = "VYPR-MUSIC-",
         ) as AppUpdateChecker.CheckState.Failed
         assertEquals(AppUpdateChecker.RELEASES_PAGE_URL, brokenState.fallbackReleaseUrl)
     }
