@@ -3,9 +3,9 @@ package com.music.bitchord.ui.screens.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
@@ -97,17 +97,17 @@ object SettingsTokens {
         if (isDark()) DarkSubtleDivider else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
 }
 
-/** Applies subtle press-bounce feedback when motion is enabled. */
+/** Applies snappy press-scale feedback when motion is enabled. */
 fun Modifier.pressBounce(
     interactionSource: InteractionSource,
     reduceAnimation: Boolean,
-    pressedScale: Float = 0.97f,
+    pressedScale: Float = 0.975f,
 ): Modifier = composed {
     if (reduceAnimation) return@composed this
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = tween(durationMillis = 90, easing = FastOutSlowInEasing),
         label = "pressBounce",
     )
     graphicsLayer {

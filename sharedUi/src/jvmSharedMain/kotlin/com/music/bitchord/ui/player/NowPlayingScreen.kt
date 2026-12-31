@@ -12,12 +12,16 @@ import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.sharedui.resources.*
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
 import kotlinx.coroutines.launch
@@ -50,9 +54,11 @@ import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -1754,6 +1760,7 @@ fun NowPlayingScreen(
         (heroHeight.value * HERO_FADE_FRACTION / bottom.value).coerceIn(0f, 1f)
     } else 0f
     val statusBarTop = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // What sits between the status bar and the artwork: the drag strip. Read
     // in three places — the strip itself,
     // the scrim drawn over it and the banner's own height — which all have to
@@ -2298,6 +2305,8 @@ fun NowPlayingScreen(
                                 ?.let { it.start..it.end },
                             onScrub = onScrub,
                             onScrubFinished = onScrubFinished,
+                            isPlaying = isPlaying,
+                            songKey = song.videoId,
                         ) {
                             PlaybackQualityLabel(
                                 song = song,
@@ -2577,6 +2586,8 @@ fun NowPlayingScreen(
                                         ?.let { it.start..it.end },
                                     onScrub = onScrub,
                                     onScrubFinished = onScrubFinished,
+                                    isPlaying = isPlaying,
+                                    songKey = song.videoId,
                                 ) {
                                     PlaybackQualityLabel(
                                         song = song,
@@ -2734,6 +2745,8 @@ fun NowPlayingScreen(
                 // Default: the artwork's own mesh under the main player, with the
                 // blurred cover fading in over it for the lyrics and queue, which
                 // have no sleeve for a mesh to carry on from.
+                val usingCustomStyle = playerLayoutStyle != PlayerLayoutStyle.CLASSIC &&
+                    !spotifyCanvasPresentation
                 val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation &&
                     playerTheme == PlayerTheme.LEGACY
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && playerTheme == PlayerTheme.DEFAULT
@@ -2742,7 +2755,7 @@ fun NowPlayingScreen(
                         !legacyMeshBackdrop &&
                         (tabletArtworkBackdrop || blurAvailable) &&
                         (!spotifyCanvasPresentation || lyricsOpen || queueOpen) &&
-                        (!artworkMeshBackdrop || lyricsOpen || queueOpen)
+                        (!artworkMeshBackdrop || lyricsOpen || queueOpen || usingCustomStyle)
                     ) 1f else 0f,
                     animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
                     label = "fullArtworkBackdropCrossfade",
@@ -2829,7 +2842,7 @@ fun NowPlayingScreen(
 
                 // Mount once, behind the controls. A known portrait aspect changes the
                 // invisible view to full-player bounds before its first frame is shown.
-                if ((heroMode && heroHeight > 0.dp) || incomingFullWindow || clipFullscreen) {
+                if (!usingCustomStyle && ((heroMode && heroHeight > 0.dp) || incomingFullWindow || clipFullscreen)) {
                     val standbyClip = pair?.incomingClip?.takeIf { !(lyricsOpen || queueOpen) || !collapseDone }
                     val matchedLiveHero = pair?.liveOutgoing == true && pair.liveIncoming &&
                         sharesHeroRevealFootprint(clipFullscreen, incomingFullWindow, canvasAspect, pair.incomingAspect)
@@ -3136,11 +3149,18 @@ fun NowPlayingScreen(
                     )
                 }
 
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(stableStatusBarInsets())
-                        .navigationBarsPadding()
+                        .then(
+                            if (usingCustomStyle) {
+                                Modifier
+                            } else {
+                                Modifier
+                                    .windowInsetsPadding(stableStatusBarInsets())
+                                    .navigationBarsPadding()
+                            },
+                        )
                         // Observe unclaimed taps across the whole Canvas. Buttons and
                         // the compact metadata row consume their own taps first; empty
                         // video above or below them toggles the lower deck either way.
@@ -3149,136 +3169,477 @@ fun NowPlayingScreen(
                             onToggle = { spotifyCanvasControlsOpen = !spotifyCanvasControlsOpen },
                         )
                         .then(skipSwipeGesture),
-                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // The only strip that passes drags through to the sheet, so the
-                    // player closes from the handle and the space around it — not from
-                    // a stray downward swipe on the artwork or the controls.
-                    //
-                    // Drawn above the column under it, and the status-bar scrim with
-                    // it: the full-bleed sleeve lives in that column and runs up behind
-                    // both, and the handle, the caption and the scrim all belong on
-                    // top of the artwork. The scrim reaches up past the strip's own
-                    // top to the screen's, the band it always covered.
-                    Box(
-                        modifier = Modifier
-                            .zIndex(1f)
-                            .fillMaxWidth()
-                            .height(topStrip)
-                            .drawBehind {
-                                // Translated rather than offset: the gradient is laid
-                                // out from the canvas origin, not from the rect's.
-                                val above = statusBarTop.toPx()
-                                translate(top = -above) {
-                                    drawRect(
-                                        brush = topScrimBrush,
-                                        size = Size(size.width, size.height + above),
-                                    )
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        // While the origin caption is present the handle belongs at
-                        // the top of the strip. As lyrics or the queue replace the
-                        // album-cover player, it glides into the now-empty strip's
-                        // vertical centre alongside the caption's fade.
+                    // Top dismiss handle + playback origin caption.
+                    // In custom styles it floats over edge-to-edge art (with statusBarTop inset);
+                    // in Classic/panels it occupies the top row of the inset Column.
+                    val topChromeHeader: @Composable (Modifier) -> Unit = { headerModifier ->
                         Box(
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .offset {
-                                    IntOffset(
-                                        x = 0,
-                                        y = lerp(
-                                            6.dp,
-                                            (topStrip - 5.dp).coerceAtLeast(0.dp) / 2,
-                                            p(),
-                                        ).roundToPx(),
+                            modifier = headerModifier
+                                .zIndex(1f)
+                                .fillMaxWidth()
+                                .height(topStrip)
+                                .drawBehind {
+                                    // Translated rather than offset: the gradient is laid
+                                    // out from the canvas origin, not from the rect's.
+                                    val above = statusBarTop.toPx()
+                                    translate(top = -above) {
+                                        drawRect(
+                                            brush = topScrimBrush,
+                                            size = Size(size.width, size.height + above),
+                                        )
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .offset {
+                                        IntOffset(
+                                            x = 0,
+                                            y = lerp(
+                                                6.dp,
+                                                (topStrip - 5.dp).coerceAtLeast(0.dp) / 2,
+                                                p(),
+                                            ).roundToPx(),
+                                        )
+                                    }
+                                    .width(38.dp)
+                                    .height(5.dp)
+                                    .graphicsLayer { alpha = spotifyChromeAlpha }
+                                    .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .additiveChrome(LocalPlayerChrome.current)
+                                    .background(chromeWhite(0.70f)),
+                            )
+                            if (!hideSongStatus) {
+                                WhileShown({ !collapseAlmostDone }) {
+                                    PlaybackOriginCaption(
+                                        text = playbackOriginText(song, playedBy),
+                                        onClick = openPlaybackOrigin,
+                                        textAlign = TextAlign.Center,
+                                        contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 1.dp),
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
                                     )
                                 }
-                                .width(38.dp)
-                                .height(5.dp)
-                                .graphicsLayer { alpha = spotifyChromeAlpha }
-                                .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
-                                .clip(RoundedCornerShape(3.dp))
-                                .additiveChrome(LocalPlayerChrome.current)
-                                .background(chromeWhite(0.70f)),
-                        )
-                        // [p] is the shared album-to-panel transition. Keeping this in
-                        // composition until its final frame gives the caption a real
-                        // fade on both entry and exit, but removes its click target
-                        // entirely once lyrics or the queue owns the player.
-                        if (!hideSongStatus) {
-                            WhileShown({ !collapseAlmostDone }) {
-                                PlaybackOriginCaption(
-                                    text = playbackOriginText(song, playedBy),
-                                    onClick = openPlaybackOrigin,
-                                    textAlign = TextAlign.Center,
-                                    contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 1.dp),
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
-                                )
                             }
                         }
                     }
 
-                    // The queue measures against this host, not the shrinking space
-                    // above SlidingPlayerDeck. The deck still lays out and animates normally.
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                        val queueHostHeight = maxHeight
-                        val usingCustomStyle = playerLayoutStyle != PlayerLayoutStyle.CLASSIC &&
-                            !lyricsOpen && !queueOpen && !queueDragging && !spotifyCanvasPresentation
-                        if (usingCustomStyle) {
-                            StyledPortraitPlayerBody(
-                                style = playerLayoutStyle,
-                                song = song,
-                                isPlaying = isPlaying,
-                                isLoading = isLoading,
-                                position = position,
-                                durationMs = durationMs,
-                                shown = shown,
-                                onScrub = onScrub,
-                                onScrubFinished = onScrubFinished,
-                                onPrevious = onPrevious,
-                                onPlayPause = onPlayPause,
-                                onNext = onNext,
-                                hasPrevious = hasPrevious,
-                                hasNext = hasNext,
-                                pastRestartPoint = pastRestartPoint,
-                                controlsLocked = controlsLocked,
-                                repeatMode = repeatMode,
-                                shuffleEnabled = shuffleEnabled,
-                                autoplayEnabled = autoplayEnabled,
-                                likeStatus = likeStatus,
-                                signedIn = signedIn,
-                                accountName = accountName,
-                                hideVolumeBar = hideVolumeBar,
-                                hideLyricsPreview = hideLyricsPreview,
-                                syncedLyricsEnabled = syncedLyricsEnabled,
-                                displayedLyrics = lyricsTranslation.displayedLyrics,
-                                lyricsUnavailable = lyricsUnavailable,
-                                lyricsLoadingText = lyricsLoadingText,
-                                lyricsPlayhead = lyricsPlayhead,
-                                volumeLevel = { volume.level.value },
-                                onVolumeChange = onVolumeChange,
-                                onVolumeChangeFinished = onVolumeChangeFinished,
-                                onToggleLike = onToggleLike,
-                                onToggleShuffle = onToggleShuffle,
-                                onCycleRepeat = onCycleRepeat,
-                                onToggleAutoplay = onToggleAutoplay,
-                                onOpenLyrics = openLyrics,
-                                onOpenQueue = toggleQueue,
-                                onOpenMenu = onOpenMenu,
-                                onOpenOutput = openAudioOutput,
-                                onListenTogether = onListenTogether,
-                                onOpenListenTogetherMembers = openListenTogetherMembers,
-                                onOpenAlbum = onOpenAlbum,
-                                onOpenArtist = onOpenArtist,
-                                reduceAnimation = reducePlayerAnimations,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
+                    if (usingCustomStyle) {
+                        val customActivePanel = if (lyricsOpen) 1 else if (queueOpen || queueDragging || queueShowing) 2 else 0
+                        val customDeckVisible = !lyricPicker.picking &&
+                            (!lyricsOpen || lyricsControlsOpen) &&
+                            (!queueOpen || (queueControlsOpen && !queueSelection.active))
+                        val customTopHeaderInset = statusBarTop + topStrip
+                        val customPanelFadeMs = if (reducePlayerAnimations) 100 else 180
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .onGloballyPositioned { dismissBandSpace = it }
+                                .pointerInput(showAudioPipeline, showCast, panelScrolling, lyricsOpen, queueOpen) {
+                                    if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        val space = dismissBandSpace ?: return@awaitEachGesture
+                                        val localY = down.position.y
+                                        val h = space.size.height.toFloat()
+                                        val panelUp = queueOpen || lyricsOpen || queueSlide.floatValue > 0.01f
+                                        // Allow dragging upward from the artwork/middle region to pull Queue in (matching Classic)
+                                        if (!panelUp && localY > customTopHeaderInset.toPx() && localY < h * 0.65f) {
+                                            dragQueueIn(
+                                                down = down,
+                                                travel = (h * 0.45f).coerceAtLeast(180f),
+                                                slide = queueSlide,
+                                                onHold = { queueDragging = it },
+                                                onSettle = { open ->
+                                                    if (open != queueOpen) {
+                                                        haptics.play(if (open) Haptic.Expand else Haptic.Tap)
+                                                        if (open) queueControlsOpen = true
+                                                        queueOpen = open
+                                                    }
+                                                    queueReleased++
+                                                },
+                                            )
+                                        }
+                                    }
+                                },
+                        ) {
+                            // ── Layer 1: Active Custom Style Main Player (collapses continuously via Classic's p()) ──
+                            if (!collapseAlmostDone) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            val prog = p().coerceIn(0f, 1f)
+                                            alpha = (1f - prog * 1.45f).coerceIn(0f, 1f)
+                                            val s = 1f - 0.055f * prog
+                                            scaleX = s
+                                            scaleY = s
+                                            translationY = -prog * 56.dp.toPx()
+                                        },
+                                ) {
+                                    AnimatedContent(
+                                        targetState = playerLayoutStyle,
+                                        transitionSpec = {
+                                            if (reducePlayerAnimations) {
+                                                fadeIn(tween(120)) togetherWith fadeOut(tween(120))
+                                            } else {
+                                                (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                                                    scaleIn(
+                                                        initialScale = 0.96f,
+                                                        animationSpec = spring(
+                                                            dampingRatio = 0.85f,
+                                                            stiffness = Spring.StiffnessMediumLow,
+                                                        ),
+                                                    )) togetherWith
+                                                    (fadeOut(tween(180)) + scaleOut(targetScale = 0.98f, animationSpec = tween(180)))
+                                            }
+                                        },
+                                        label = "styledPortraitStyleSwitch",
+                                        modifier = Modifier.fillMaxSize(),
+                                    ) { targetStyle ->
+                                        StyledPortraitPlayerBody(
+                                            style = targetStyle,
+                                            song = song,
+                                            isPlaying = isPlaying,
+                                            isLoading = isLoading,
+                                            position = position,
+                                            durationMs = durationMs,
+                                            shown = shown,
+                                            onScrub = onScrub,
+                                            onScrubFinished = onScrubFinished,
+                                            onPrevious = onPrevious,
+                                            onPlayPause = onPlayPause,
+                                            onNext = onNext,
+                                            hasPrevious = hasPrevious,
+                                            hasNext = hasNext,
+                                            pastRestartPoint = pastRestartPoint,
+                                            controlsLocked = controlsLocked,
+                                            repeatMode = repeatMode,
+                                            shuffleEnabled = shuffleEnabled,
+                                            autoplayEnabled = autoplayEnabled,
+                                            likeStatus = likeStatus,
+                                            signedIn = signedIn,
+                                            accountName = accountName,
+                                            hideVolumeBar = hideVolumeBar,
+                                            hideLyricsPreview = hideLyricsPreview,
+                                            syncedLyricsEnabled = syncedLyricsEnabled,
+                                            displayedLyrics = lyricsTranslation.displayedLyrics,
+                                            lyricsUnavailable = lyricsUnavailable,
+                                            lyricsLoadingText = lyricsLoadingText,
+                                            lyricsPlayhead = lyricsPlayhead,
+                                            volumeLevel = { volume.level.value },
+                                            onVolumeChange = onVolumeChange,
+                                            onVolumeChangeFinished = onVolumeChangeFinished,
+                                            onToggleLike = onToggleLike,
+                                            onToggleShuffle = onToggleShuffle,
+                                            onCycleRepeat = onCycleRepeat,
+                                            onToggleAutoplay = onToggleAutoplay,
+                                            onOpenLyrics = openLyrics,
+                                            onOpenQueue = toggleQueue,
+                                            onOpenMenu = onOpenMenu,
+                                            onOpenOutput = openAudioOutput,
+                                            onListenTogether = onListenTogether,
+                                            onOpenListenTogetherMembers = openListenTogetherMembers,
+                                            onOpenAlbum = onOpenAlbum,
+                                            onOpenArtist = onOpenArtist,
+                                            reduceAnimation = reducePlayerAnimations,
+                                            topChromeInset = customTopHeaderInset,
+                                            bottomChromeInset = navBottom,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                    topChromeHeader(
+                                        Modifier
+                                            .align(Alignment.TopCenter)
+                                            .padding(top = statusBarTop),
+                                    )
+                                }
+                            }
+
+                            // ── Layer 2: Lyrics / Queue Panel using Classic Player's exact p() + panelFade + SlidingPlayerDeck ──
+                            if (collapseStarted || customActivePanel != 0) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(top = statusBarTop + 8.dp, bottom = navBottom),
+                                ) {
+                                    // Top handle stays anchored when a panel is open
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(14.dp)
+                                            .graphicsLayer { alpha = p().coerceIn(0f, 1f) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(38.dp)
+                                                .height(5.dp)
+                                                .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .additiveChrome(LocalPlayerChrome.current)
+                                                .background(chromeWhite(0.70f)),
+                                        )
+                                    }
+
+                                    // Header glides smoothly up into position along the exact same p() curve as Classic
+                                    StyledPanelTrackHeader(
+                                        style = playerLayoutStyle,
+                                        song = song,
+                                        panelTitle = if (lyricsOpen) "Lyrics" else "Queue",
+                                        liked = likeStatus == LikeStatus.LIKE,
+                                        canLike = signedIn || song.localUri != null,
+                                        reduceAnimation = reducePlayerAnimations,
+                                        onBack = {
+                                            if (lyricsOpen) closeLyrics()
+                                            else queueOpen = false
+                                        },
+                                        onToggleLike = onToggleLike,
+                                        onOpenMenu = onOpenMenu,
+                                        onOpenAlbum = onOpenAlbum,
+                                        onOpenArtist = onOpenArtist,
+                                        modifier = Modifier.graphicsLayer {
+                                            val prog = p().coerceIn(0f, 1f)
+                                            alpha = ((prog - 0.10f) / 0.55f).coerceIn(0f, 1f)
+                                            translationY = (1f - prog) * 68.dp.toPx()
+                                        },
+                                    )
+
+                                    // Middle panel (Lyrics or Queue) keeps p() == 1f when toggling between them!
+                                    val lyricsPanelVis = lyricsOpen && collapseDone
+                                    val queuePanelVis = !lyricsOpen && (queueDragging || (queueOpen && queueShowing && collapseDone))
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .padding(horizontal = PLAYER_GUTTER),
+                                    ) {
+                                        // Lyrics sheet with Classic's panelFade + floating Romanization/Translation pills
+                                        if (lyricsPanelVis || (lyricsOpen && collapsePastSettling)) {
+                                            LyricsTranslationMotion(
+                                                trigger = lyricsTranslation.transition,
+                                                reduceMotion = lyricsTranslation.reduceMotion,
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .graphicsLayer {
+                                                        alpha = if (lyricsPanelVis) panelFade.value else 0f
+                                                        translationY = if (lyricsPanelVis) {
+                                                            (1f - panelFade.value) * 18.dp.toPx()
+                                                        } else 0f
+                                                    }
+                                                    .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = 1f) else Modifier),
+                                            ) { particleProgress ->
+                                                LyricsPanel(
+                                                    lines = lyrics.orEmpty(),
+                                                    subLines = lyricsTranslation.subLines,
+                                                    trackKey = song.videoId,
+                                                    playhead = lyricsPlayhead,
+                                                    looking = !lyricsUnavailable,
+                                                    isPlaying = isPlaying && position.advancing,
+                                                    active = lyricsPanelVis,
+                                                    onSeekToLine = seekToLyric,
+                                                    controlsOpen = lyricsControlsOpen,
+                                                    onRevealControls = { lyricsControlsOpen = true },
+                                                    onHideControls = { lyricsControlsOpen = false },
+                                                    translationProgress = particleProgress,
+                                                    onScrollingChange = { lyricsScrolling = it },
+                                                    canPick = lyricsShareEnabled,
+                                                    picking = lyricPicker.picking,
+                                                    picked = lyricPicker.picks,
+                                                    onPickLine = lyricPicker.pick,
+                                                    onTogglePick = lyricPicker.toggle,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
+                                            val translateShown = lyricsPanelVis && lyricsControlsOpen
+                                            val translateFade by animateFloatAsState(
+                                                targetValue = if (translateShown) 1f else 0f,
+                                                animationSpec = tween(if (translateShown) customPanelFadeMs + 40 else customPanelFadeMs - 20),
+                                                label = "customTranslateFade",
+                                            )
+                                            if (translateFade > 0.01f && !lyricPicker.picking) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomStart)
+                                                        .graphicsLayer { alpha = translateFade },
+                                                ) {
+                                                    RomanizationToggleButton(
+                                                        state = lyricsTranslation.romanizationState,
+                                                        showingRomanization = lyricsTranslation.showingRomanization,
+                                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                                        onClick = lyricsTranslation.toggleRomanization,
+                                                    )
+                                                }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomEnd)
+                                                        .graphicsLayer { alpha = translateFade },
+                                                ) {
+                                                    TranslationToggleButton(
+                                                        state = lyricsTranslation.translationState,
+                                                        showingTranslation = lyricsTranslation.showingTranslation,
+                                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                                        onClick = lyricsTranslation.toggleTranslation,
+                                                    )
+                                                }
+                                            }
+                                            if (lyricPicker.picking) {
+                                                LyricsPickBar(
+                                                    shareEnabled = lyricPicker.picks.isNotEmpty() && !lyricPicker.overBudget,
+                                                    onCancel = lyricPicker.cancel,
+                                                    onShare = lyricPicker.share,
+                                                    hazeState = queueHaze,
+                                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                                )
+                                            }
+                                        }
+
+                                        // Queue sheet with Classic's exact panelFade + queueSlide drag tracking
+                                        if (queuePanelVis || playerPrewarmStage >= 3 || queuePaneMounted) {
+                                            SideEffect { queuePaneMounted = true }
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .offset {
+                                                        if (queuePanelVis) IntOffset.Zero else IntOffset(100_000, 0)
+                                                    }
+                                                    .graphicsLayer {
+                                                        alpha = if (!queuePanelVis) {
+                                                            0f
+                                                        } else if (queueDragging) {
+                                                            ((queueSlide.floatValue - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                                                        } else {
+                                                            panelFade.value
+                                                        }
+                                                        translationY = if (queuePanelVis) {
+                                                            (1f - queueSlide.floatValue) * 26.dp.toPx()
+                                                        } else 0f
+                                                    },
+                                            ) {
+                                                InlineQueue(
+                                                    queue = queue,
+                                                    currentIndex = queueIndex,
+                                                    autoplayEnabled = autoplayEnabled,
+                                                    controlsLocked = controlsLocked,
+                                                    hazeState = queueHaze,
+                                                    onJumpTo = onJumpTo,
+                                                    onRemove = onRemoveFromQueue,
+                                                    onMove = onMoveInQueue,
+                                                    onClear = onClearQueue,
+                                                    onSongMenu = onQueueSongMenu,
+                                                    onScrollingChange = { queueScrolling = it },
+                                                    onSwipeToQueue = onQueueSwipeToQueue,
+                                                    gesturesEnabled = queuePanelVis && queueOpen && !queueDragging,
+                                                    undoNotice = queueUndoNotice,
+                                                    selection = queueSelection,
+                                                    onBulkAction = onQueueBulkAction,
+                                                    onRemoveSelected = onQueueRemoveEntries,
+                                                    onDragActiveChange = onQueueDragActiveChange,
+                                                    onAddAllToPlaylist = onQueueAddAllToPlaylist,
+                                                    playerDeckInset = 0.dp,
+                                                    collapsePlayerOnScroll = true,
+                                                    onRevealPlayer = { if (!queueSelection.active) queueControlsOpen = true },
+                                                    onHidePlayer = { queueControlsOpen = false },
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // Bottom deck uses Classic's SlidingPlayerDeck (auto-hides on lyrics idle / queue scroll)
+                                    SlidingPlayerDeck(
+                                        visible = customDeckVisible,
+                                        reveal = playerDeckReveal,
+                                        fadeIn = { !lyricsOpen && !queueOpen && p() > 0f },
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .graphicsLayer {
+                                                    val prog = p().coerceIn(0f, 1f)
+                                                    alpha = ((prog - 0.16f) / 0.60f).coerceIn(0f, 1f)
+                                                    translationY = (1f - prog) * 44.dp.toPx()
+                                                }
+                                                .padding(horizontal = PLAYER_GUTTER)
+                                                .padding(top = 6.dp, bottom = 14.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            if (lyricsOpen) {
+                                                LyricsStatusWithChange(
+                                                    status = lyricsTranslation.status,
+                                                    onStatusClick = { showLyricsProviders = true },
+                                                    modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                                                )
+                                            }
+                                            PlayerScrubber(
+                                                shown = shown,
+                                                durationMs = durationMs,
+                                                loading = false,
+                                                mixing = false,
+                                                transitionWindow = null,
+                                                onScrub = onScrub,
+                                                onScrubFinished = onScrubFinished,
+                                                isPlaying = isPlaying,
+                                                songKey = song.videoId,
+                                            ) {
+                                                PlaybackQualityLabel(
+                                                    song = song,
+                                                    isLoading = isLoading,
+                                                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 8.dp),
+                                                )
+                                            }
+                                            Spacer(Modifier.height(10.dp))
+                                            StyledPanelTransportRow(
+                                                style = playerLayoutStyle,
+                                                isPlaying = isPlaying,
+                                                isLoading = isLoading,
+                                                previousEnabled = !controlsLocked && (hasPrevious || pastRestartPoint),
+                                                nextEnabled = !controlsLocked && hasNext,
+                                                onPrevious = onPrevious,
+                                                onPlayPause = onPlayPause,
+                                                onNext = onNext,
+                                            )
+                                            Spacer(Modifier.height(10.dp))
+                                            PlayerActionRow(
+                                                lyricsOpen = lyricsOpen,
+                                                queueOpen = queueOpen,
+                                                shuffleEnabled = shuffleEnabled,
+                                                repeatMode = repeatMode,
+                                                autoplayEnabled = autoplayEnabled,
+                                                onToggleLyrics = {
+                                                    if (lyricsOpen) closeLyrics() else openLyrics()
+                                                },
+                                                onToggleQueue = toggleQueue,
+                                                onToggleShuffle = onToggleShuffle,
+                                                onCycleRepeat = onCycleRepeat,
+                                                onToggleAutoplay = onToggleAutoplay,
+                                                onOpenOutput = openAudioOutput,
+                                                onListenTogether = onListenTogether,
+                                                onOpenListenTogetherMembers = openListenTogetherMembers,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
                     Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        topChromeHeader(Modifier)
+
+                        // The queue measures against this host, not the shrinking space
+                        // above SlidingPlayerDeck. The deck still lays out and animates normally.
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                            val queueHostHeight = maxHeight
+                            Column(
                         modifier = Modifier
                             .fillMaxSize()
                             // Swallow vertical drags before the sheet can read them as
@@ -4693,6 +5054,8 @@ fun NowPlayingScreen(
                             ?.let { it.start..it.end },
                         onScrub = onScrub,
                         onScrubFinished = onScrubFinished,
+                        isPlaying = isPlaying,
+                        songKey = song.videoId,
                     ) {
                         PlaybackQualityLabel(
                             song = song,
@@ -4738,22 +5101,17 @@ fun NowPlayingScreen(
                         // Balance that invisible inset with the caption gap below the icons.
                         Spacer(Modifier.height(6.dp))
                     } else {
-                        // No volume bar: the transport centres itself in the whole run
-                        // between the scrubber and the bottom row instead. The run is
-                        // exactly as tall as with the bar, so the half-player's height
-                        // never depends on the setting — only where the transport sits.
-                        // The scrubber draws its times 9dp above their slot, which
-                        // leaves that much more visible room above; half of it moves
-                        // from the top gap to the bottom one.
+                        // No volume bar: center the transport evenly in the space
+                        // between the non-overlapping scrubber row and the bottom action row.
                         val run = 8.dp + 12.dp + 6.dp + controlSpread + VOLUME_ROW_HEIGHT
-                        val lift = SCRUBBER_LABEL_LIFT / 2
-                        Spacer(Modifier.height(run / 2 - lift))
+                        Spacer(Modifier.height(run / 2))
                         transport()
-                        Spacer(Modifier.height(run / 2 + lift))
+                        Spacer(Modifier.height(run / 2))
                     }
 
                     playerActions()
                     Spacer(Modifier.height(18.dp))
+                    }
                     }
                     }
                     }

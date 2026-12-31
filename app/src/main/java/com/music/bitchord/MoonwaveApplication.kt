@@ -120,13 +120,6 @@ class MoonwaveApplication : Application(), SingletonImageLoader.Factory, Configu
         // nothing that runs after startup can see any of them half open.
         val backgroundInit = thread(name = "startup-init") {
             SourceRegistry.init(this)
-            AndroidStreamHooks.initInnerTubeX(this)
-            // Its own directory: canvas clips are looping video, not audio, and
-            // belong in a cache AudioCache's own limit and eviction policy were
-            // never sized for. See CanvasCache's doc for why this one exists at
-            // all — it is the fix for canvas clips re-fetching the same few
-            // seconds of video from the network on every loop.
-            CanvasCache.init(this)
         }
         // Migration-safe: an old single cookie becomes the first encrypted
         // session, while newer installs restore the profile the listener chose.
@@ -153,9 +146,8 @@ class MoonwaveApplication : Application(), SingletonImageLoader.Factory, Configu
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)
-        // After AppSettings: fetches Automix's models as soon as Automix is on,
-        // rather than waiting for the first song it would mix.
-        com.music.bitchord.playback.smart.AutomixModels.install(this)
+        // Canvas cache captures context cheaply; actual SQLite/disk open runs off-thread below.
+        CanvasCache.init(this)
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
         com.music.bitchord.data.sources.addon.AddonAuth.init(this)
@@ -193,11 +185,14 @@ class MoonwaveApplication : Application(), SingletonImageLoader.Factory, Configu
         // PlaybackService because the Replay page reads it from the UI side and
         // both live in this process — one owner, one directory.
         ListeningStats.init(this)
-        // After AppSettings, whose switch decides whether half of it runs.
-        ArtistFacts.init(this)
         // One cache directory can only be opened once per process, and
         // PlaybackService shares this one — so it's opened here, not there.
-        AudioCache.init(this)
+        // Run off the main thread in parallel with Downloads.init and
+        // SourceRegistry.init, then joined before onCreate returns so no
+        // caller can see AudioCache uninitialized.
+        val audioCacheInit = thread(name = "startup-audio-cache") {
+            AudioCache.init(this)
+        }
         // The offscreen WebView that mints a Spotify access token from the
         // listener's own session cookie needs a Context, and nothing in the
         // suspend call chain that reaches it (a track's canvas lookup) has
@@ -232,15 +227,15 @@ class MoonwaveApplication : Application(), SingletonImageLoader.Factory, Configu
         initLastfm()
         // The public "apps open right now" count; see Presence.
         com.music.bitchord.data.presence.AndroidPresence.install(this)
+        audioCacheInit.join()
         backgroundInit.join()
-        // Offline packages no record points at are reclaimed away from the
-        // startup path: a save interrupted by process death, or a re-download
-        // whose directory moved, leaves the whole package — segments, lyrics
-        // and cover — with nothing that will ever read it. Deliberately after
-        // [Downloads.init] (the record is the reference) and off the joined
-        // thread, because deleting files is not something the first frame should
-        // wait for, and the age guard means nothing in flight can match.
+        // Non-essential startup work deferred off the blocking onCreate path so
+        // frame 0 and the launch intro render without waiting on extra I/O.
         CoroutineScope(Dispatchers.IO).launch {
+            AndroidStreamHooks.initInnerTubeX(this@MoonwaveApplication)
+            CanvasCache.warmUp()
+            ArtistFacts.init(this@MoonwaveApplication)
+            com.music.bitchord.playback.smart.AutomixModels.install(this@MoonwaveApplication)
             Downloads.reclaimOrphanedPackages(this@MoonwaveApplication)
             Downloads.reclaimOrphanedArtwork(this@MoonwaveApplication)
         }

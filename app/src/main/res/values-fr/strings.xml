@@ -5,9 +5,9 @@
     <string name="app_version">Version</string>
     <string name="source_code">Source code</string>
     <string name="check_for_updates">Check for updates</string>
-    <string name="check_for_updates_subtitle">Look for a newer MOONWAVE release on GitHub</string>
+    <string name="check_for_updates_subtitle">Look for a newer VYPR MUSIC release on GitHub</string>
 
-    <string name="app_name">MOONWAVE</string>
+    <string name="app_name">VYPR MUSIC</string>
     <string name="playback_channel_name">Lecture en cours</string>
     <string name="download_channel_name">Téléchargements</string>
     <string name="download_channel_description">Chansons enregistrées dans votre dossier Musique</string>
@@ -115,10 +115,10 @@
     <string name="dolby_atmos_open_failed">Impossible d\'ouvrir les paramètres Dolby Atmos</string>
     <string name="update_available">Mise à jour disponible : v%1$s</string>
     <string name="software_update">Mise à jour logicielle</string>
-    <string name="update_available_body">MOONWAVE %1$s est disponible au téléchargement.</string>
-    <string name="update_downloading_body">Téléchargement de MOONWAVE %1$s…</string>
-    <string name="update_ready_body">MOONWAVE %1$s est prêt à être installé.</string>
-    <string name="update_failed_body">Impossible de télécharger MOONWAVE %1$s.</string>
+    <string name="update_available_body">VYPR MUSIC %1$s est disponible au téléchargement.</string>
+    <string name="update_downloading_body">Téléchargement de VYPR MUSIC %1$s…</string>
+    <string name="update_ready_body">VYPR MUSIC %1$s est prêt à être installé.</string>
+    <string name="update_failed_body">Impossible de télécharger VYPR MUSIC %1$s.</string>
     <string name="download_now">Télécharger maintenant</string>
     <string name="install_now">Installer maintenant</string>
     <string name="later">Plus tard</string>
@@ -145,7 +145,7 @@
     <string name="widget_previous">Précédent</string>
     <string name="widget_artwork">Pochette d\'album</string>
     <string name="widget_nothing_played">Rien n\'a encore été joué</string>
-    <string name="widget_open_moonwave">Ouvrir MOONWAVE</string>
+    <string name="widget_open_moonwave">Ouvrir VYPR MUSIC</string>
     <string name="widget_preview_title">Titre de la chanson</string>
     <string name="widget_preview_artist">Artiste</string>
     <string name="widget_pill_label">Lecture en cours 4×1</string>
@@ -172,7 +172,7 @@
     <string name="cancel_all">Tout annuler</string>
     <string name="language">Langue</string>
     <string name="app_language">Langue de l\'application</string>
-    <string name="app_language_description">Choisissez la langue utilisée par MOONWAVE.</string>
+    <string name="app_language_description">Choisissez la langue utilisée par VYPR MUSIC.</string>
     <string name="english">Anglais</string>
     <string name="spanish">Espagnol</string>
     <string name="french">Français</string>
@@ -269,10 +269,10 @@
     <string name="beta">Bêta</string>
     <string name="refresh_rate">Taux de rafraîchissement</string>
     <string name="high_performance_before_enabling">Avant d\'activer</string>
-    <string name="high_performance_battery_warning">Réglez d\'abord l\'utilisation de la batterie de MOONWAVE sur Illimitée. Des taux de rafraîchissement plus élevés consomment plus de batterie, de CPU et de GPU, et peuvent faire chauffer votre appareil.</string>
+    <string name="high_performance_battery_warning">Réglez d\'abord l\'utilisation de la batterie de VYPR MUSIC sur Illimitée. Des taux de rafraîchissement plus élevés consomment plus de batterie, de CPU et de GPU, et peuvent faire chauffer votre appareil.</string>
     <string name="open_battery_settings">Ouvrir les paramètres de batterie</string>
     <string name="enable_high_performance_title">Activer le mode haute performance ?</string>
-    <string name="enable_high_performance_confirmation">Activez-le seulement si l\'utilisation de la batterie de MOONWAVE est réglée sur Illimitée. Android peut tout de même limiter le taux de rafraîchissement lorsque l\'appareil est chaud ou en manque d\'énergie.</string>
+    <string name="enable_high_performance_confirmation">Activez-le seulement si l\'utilisation de la batterie de VYPR MUSIC est réglée sur Illimitée. Android peut tout de même limiter le taux de rafraîchissement lorsque l\'appareil est chaud ou en manque d\'énergie.</string>
     <string name="enable">Activer</string>
     <string name="not_yet">Pas encore</string>
     <string name="activity">Activité</string>
@@ -329,7 +329,7 @@
     <string name="downloads_finished">Téléchargements · terminés</string>
     <string name="downloading_progress">Téléchargement · %1$d%%</string>
     <string name="starting">Démarrage</string>
-    <string name="saved_to_moonwave_folder">Enregistrée dans Musique/MOONWAVE</string>
+    <string name="saved_to_moonwave_folder">Enregistrée dans Musique/VYPR MUSIC</string>
     <string name="nothing_downloading">Aucun téléchargement en cours</string>
     <string name="nothing_to_explore">Rien à explorer pour le moment</string>
     <string name="no_youtube_music_results">Aucun résultat de YouTube Music</string>
@@ -453,7 +453,7 @@
     <string name="sleep_timer_custom">Personnalisé</string>
     <string name="start_sleep_timer">Démarrer le minuteur</string>
     <string name="sources_no_lossless">Aucune source activée ne peut fournir de l\'audio sans perte. Ajoutez un module personnalisé pour lire les fichiers sans perte disponibles sans transcodage.</string>
-    <string name="sources_order_footer">Si une source n\'a pas un titre ou est inaccessible, MOONWAVE essaie la suivante. Les sources situées au-dessus de YouTube peuvent remplacer son enregistrement lorsqu\'elles renvoient une meilleure version.</string>
+    <string name="sources_order_footer">Si une source n\'a pas un titre ou est inaccessible, VYPR MUSIC essaie la suivante. Les sources situées au-dessus de YouTube peuvent remplacer son enregistrement lorsqu\'elles renvoient une meilleure version.</string>
     <string name="sources_order_header">Sources, testées dans cet ordre</string>
     <string name="sources_quality_capped">Cette connexion est réglée en dessous de la qualité Élevée, les flux sont donc transcodés pour respecter cette limite. Les téléchargements ne sont pas concernés.</string>
     <string name="jiosaavn_mismatch_warning">Peut trouver la mauvaise version d\'un titre. Activez-le à vos risques et périls.</string>
@@ -497,7 +497,7 @@
     <string name="biggest_day_note">Votre plus grosse journée était le %1$s, avec %2$s d\'écoute.</string>
     <string name="close_replay">Fermer Replay</string>
     <string name="couldnt_draw_picture">Impossible de créer l\'image</string>
-    <string name="default_replay_holder">Auditeur MOONWAVE</string>
+    <string name="default_replay_holder">Auditeur VYPR MUSIC</string>
     <string name="different_albums">Albums différents</string>
     <string name="genres_pending">Les genres apparaîtront à mesure que votre historique d\'écoute grandit</string>
     <string name="hour_am">%1$d AM</string>
@@ -513,7 +513,7 @@
     <string name="lyrics_share_image">Image</string>
     <string name="lyrics_share_saving">Enregistrement…</string>
     <string name="lyrics_share_gradient">Dégradé</string>
-    <string name="lyrics_share_show_logo">Afficher le logo MOONWAVE</string>
+    <string name="lyrics_share_show_logo">Afficher le logo VYPR MUSIC</string>
     <string name="listening_shape">Votre profil d\'écoute</string>
     <string name="member_since">Membre depuis</string>
     <string name="member_since_value">Membre depuis %1$s</string>
@@ -533,7 +533,7 @@
     <string name="replay_artist_end"> est revenu sans cesse.</string>
     <string name="replay_artist_focus">Un artiste</string>
     <string name="replay_artist_start">Tout au long du mois, </string>
-    <string name="replay_empty_description">Écoutez encore un peu et MOONWAVE transformera votre historique en Replay.</string>
+    <string name="replay_empty_description">Écoutez encore un peu et VYPR MUSIC transformera votre historique en Replay.</string>
     <string name="replay_genre_end"> ont façonné votre style.</string>
     <string name="replay_genre_focus">Vos genres</string>
     <string name="replay_genre_start">Ensemble, </string>
@@ -598,7 +598,7 @@
     <string name="webdav_subtitle">La musique sur votre serveur</string>
     <string name="webdav_not_configured">Connectez un serveur dans Sources</string>
     <string name="webdav_empty">Aucun fichier audio trouvé sur le serveur WebDAV. Vérifiez l\'URL dans les Paramètres.</string>
-    <string name="webdav_description">Reliez MOONWAVE à un dossier de musique WebDAV : votre dossier Musique Nextcloud ou n\'importe quel serveur compatible WebDAV.</string>
+    <string name="webdav_description">Reliez VYPR MUSIC à un dossier de musique WebDAV : votre dossier Musique Nextcloud ou n\'importe quel serveur compatible WebDAV.</string>
     <string name="webdav_server_url">URL du serveur</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">Déconnecter</string>
@@ -615,7 +615,7 @@
     <string name="smb_subtitle">La musique sur un partage réseau</string>
     <string name="smb_not_configured">Connectez un partage dans Sources</string>
     <string name="smb_empty">Aucun fichier audio trouvé sur le partage SMB. Vérifiez le serveur dans Sources.</string>
-    <string name="smb_description">Reliez MOONWAVE à un dossier de musique partagé : un NAS ou un partage Windows via SMB.</string>
+    <string name="smb_description">Reliez VYPR MUSIC à un dossier de musique partagé : un NAS ou un partage Windows via SMB.</string>
     <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
     <string name="smb_share_hint">Nom du partage, ex. Music</string>
     <string name="smb_folder_hint">Dossier (facultatif)</string>
@@ -672,7 +672,7 @@
     </plurals>
     <string name="no_local_albums">Rien ici n\'appartient encore à un album ou à une playlist. Téléchargez un album complet ou une playlist et il apparaîtra ici.</string>
     <string name="play_your_replay">Lire votre Replay</string>
-    <string name="counted_on_device_with_moonwave">Calculé sur cet appareil avec MOONWAVE</string>
+    <string name="counted_on_device_with_moonwave">Calculé sur cet appareil avec VYPR MUSIC</string>
     <string name="this_month">Ce mois-ci</string>
     <string name="this_year">Cette année</string>
     <string name="all_time">Depuis toujours</string>
@@ -723,7 +723,7 @@
     <string name="listen_together_code">Code de session</string>
     <string name="listen_together_code_footer">Lisez-le à voix haute ou envoyez-le. Les lettres O et I ne sont pas utilisées, un « o » est donc toujours un zéro.</string>
     <string name="copy_code">Copier le code</string>
-    <string name="listen_together_share_text">Écoutez avec moi sur MOONWAVE — code de session %1$s</string>
+    <string name="listen_together_share_text">Écoutez avec moi sur VYPR MUSIC — code de session %1$s</string>
     <string name="listen_together_now_playing">Lecture en cours</string>
     <string name="listen_together_nothing_playing">Rien en lecture pour l\'instant</string>
     <string name="listen_together_listening">À l\'écoute · %1$d sur %2$d</string>
@@ -760,7 +760,7 @@
     <string name="listen_together_custom_server_dialog_message">Cette session est hébergée sur un serveur externe :\n\n%1$s\n\nVoulez-vous changer de serveur de session et rejoindre la session %2$s ?</string>
     <string name="listen_together_custom_server_switch_and_join">Changer et rejoindre</string>
     <string name="listen_together_official_server_dialog_title">Passer au serveur officiel ?</string>
-    <string name="listen_together_official_server_dialog_message">Cette session est hébergée sur le serveur officiel de MOONWAVE.\n\nVoulez-vous revenir au serveur officiel et rejoindre la session %1$s ?</string>
+    <string name="listen_together_official_server_dialog_message">Cette session est hébergée sur le serveur officiel de VYPR MUSIC.\n\nVoulez-vous revenir au serveur officiel et rejoindre la session %1$s ?</string>
     <string name="listen_together_switch_failed_stayed_in_party">Impossible de rejoindre la session : %1$s. Vous restez dans la session %2$s.</string>
     <string name="listen_together_switch_failed">Impossible de rejoindre la session : %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -797,9 +797,9 @@
 
     <string name="add_addon">Ajouter une extension</string>
 
-    <string name="add_addon_detail">Pointez MOONWAVE vers un serveur d\'extension hébergé ou partagé</string>
+    <string name="add_addon_detail">Pointez VYPR MUSIC vers un serveur d\'extension hébergé ou partagé</string>
 
-    <string name="addon_url_description">Collez l\'URL de l\'extension — racine ou manifest.json. MOONWAVE lira ce qu\'il peut rechercher et diffuser.</string>
+    <string name="addon_url_description">Collez l\'URL de l\'extension — racine ou manifest.json. VYPR MUSIC lira ce qu\'il peut rechercher et diffuser.</string>
 
 
     <string name="automix_mode_balanced">Équilibré</string>
@@ -1018,7 +1018,7 @@
 
     <string name="source_skipped_by_quality">Non utilisé sur %1$s · qualité réglée sur %2$s</string>
 
-    <string name="source_unrecognised">MOONWAVE n\'a pas reconnu ce lien</string>
+    <string name="source_unrecognised">VYPR MUSIC n\'a pas reconnu ce lien</string>
 
     <string name="start_radio">Lancer la radio</string>
 
@@ -1053,7 +1053,7 @@
 
     <string name="auto_login_title">Se connecter à YouTube sur votre téléphone</string>
 
-    <string name="auto_login_subtitle">Ouvrez MOONWAVE sur votre téléphone pour vous connecter</string>
+    <string name="auto_login_subtitle">Ouvrez VYPR MUSIC sur votre téléphone pour vous connecter</string>
 
     <string name="auto_empty_recents_title">Aucune chanson récente</string>
 
@@ -1097,7 +1097,7 @@
     <string name="smart_version_alignment">Alignement audio intelligent</string>
     <string name="smart_version_alignment_subtitle">Analyse les formes d\'onde pour retrouver le moment de lecture exactement correspondant</string>
 
-    <string name="equalizer_footer">Moule le son dans MOONWAVE avant qu\'il n\'atteigne le système.</string>
+    <string name="equalizer_footer">Moule le son dans VYPR MUSIC avant qu\'il n\'atteigne le système.</string>
 
     <string name="equalizer_dynamic">Dynamique</string>
 
@@ -1140,7 +1140,7 @@
 
     <string name="system_equalizer_subtitle">Le panneau propre à votre appareil</string>
 
-    <string name="system_equalizer_footer">S\'applique après celui de MOONWAVE, sur toute la session audio. Activer les deux applique les deux réglages.</string>
+    <string name="system_equalizer_footer">S\'applique après celui de VYPR MUSIC, sur toute la session audio. Activer les deux applique les deux réglages.</string>
 
     <string name="eq_preset_flat">Plat</string>
 
@@ -1347,7 +1347,7 @@
     <string name="replay_period_monthly">Mensuel</string>
     <string name="replay_period_yearly">Annuel</string>
     <string name="replay_period_lifetime">À vie</string>
-    <string name="onboarding_title">Des millions de titres à écouter sur MOONWAVE</string>
+    <string name="onboarding_title">Des millions de titres à écouter sur VYPR MUSIC</string>
     <string name="onboarding_name_prompt">Comment devons-nous vous appeler ?</string>
     <string name="onboarding_name_hint">Votre nom</string>
     <string name="onboarding_name_footer">Vos amis le voient quand vous utilisez Écoute partagée. Vous pourrez le modifier plus tard dans les Réglages.</string>
@@ -1400,8 +1400,8 @@
     <string name="font_footer">Classique rétablit la typographie plus épaisse et plus serrée que l\'app utilisait avant de s\'aligner sur Apple Music.</string>
     <string name="bit_perfect_output">Sortie bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">La sortie bit-perfect est prête : les réglages grisés sont donc contournés et les versions Dolby Atmos ne sont pas demandées. Ils fonctionnent à nouveau quand le DAC est débranché ou que le mode est désactivé.</string>
-    <string name="bit_perfect_sheet_warning">Envoie le morceau au DAC sans modification. L\'égaliseur, la normalisation du volume, le fondu enchaîné, Automix, la vitesse de lecture et le volume de MOONWAVE sont contournés.</string>
-    <string name="bit_perfect_mode_off_subtitle">Le son passe par le mixeur d\'Android et les effets de MOONWAVE.</string>
+    <string name="bit_perfect_sheet_warning">Envoie le morceau au DAC sans modification. L\'égaliseur, la normalisation du volume, le fondu enchaîné, Automix, la vitesse de lecture et le volume de VYPR MUSIC sont contournés.</string>
+    <string name="bit_perfect_mode_off_subtitle">Le son passe par le mixeur d\'Android et les effets de VYPR MUSIC.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
     <string name="bit_perfect_mode_usb_android_subtitle">Android 14 ouvre le DAC à la fréquence et à la profondeur de bits de chaque morceau, sans mixage ni rééchantillonnage.</string>
     <string name="bit_perfect_requires_android_14">Nécessite Android 14 ou version ultérieure</string>
@@ -1409,13 +1409,13 @@
     <string name="bit_perfect_mode_dap_exclusive_subtitle">Pour les lecteurs de musique dotés de leur propre DAC. Ouvre la sortie casque ou ligne en exclusivité à la fréquence de chaque morceau. Tous les appareils n\'accordent pas le mode exclusif.</string>
     <string name="bit_perfect_requires_android_8_1">Nécessite Android 8.1 ou version ultérieure</string>
     <string name="bit_perfect_mode_usb_direct">DAC USB (pilote direct)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">MOONWAVE pilote lui-même le DAC, sur toute version d\'Android, et règle le volume sur le DAC. Demande l\'autorisation USB. Le son peut être bien plus fort qu\'avec la sortie normale.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">VYPR MUSIC pilote lui-même le DAC, sur toute version d\'Android, et règle le volume sur le DAC. Demande l\'autorisation USB. Le son peut être bien plus fort qu\'avec la sortie normale.</string>
     <string name="dac_volume">Volume du DAC</string>
     <string name="dac_volume_subtitle">Réglé sur le DAC lui-même ; la musique n\'est pas mise à l\'échelle</string>
     <string name="usb_allow_fixed_volume">Autoriser les DAC sans contrôle du volume</string>
     <string name="usb_allow_fixed_volume_subtitle">Sinon, ce DAC passe par la sortie normale</string>
     <string name="usb_allow_fixed_volume_confirm_title">Lire à pleine échelle ?</string>
-    <string name="usb_allow_fixed_volume_confirm_message">MOONWAVE ne peut pas régler le volume de ce type de DAC : il joue donc à pleine échelle et seul son propre bouton, s\'il en a un, contrôle le niveau. Cela peut être dangereusement fort avec un casque sensible.</string>
+    <string name="usb_allow_fixed_volume_confirm_message">VYPR MUSIC ne peut pas régler le volume de ce type de DAC : il joue donc à pleine échelle et seul son propre bouton, s\'il en a un, contrôle le niveau. Cela peut être dangereusement fort avec un casque sensible.</string>
     <string name="convert_for_limited_dac">Convertir pour les DAC plus limités</string>
     <string name="convert_for_limited_dac_subtitle">Convertit les morceaux au-delà de la limite de votre DAC vers son format le plus élevé. Ils peuvent mettre plus de temps à démarrer et ne seront pas bit-perfect par rapport à l\'original.</string>
     <string name="bit_perfect_confirm_title">Activer la sortie bit-perfect ?</string>
@@ -1518,7 +1518,7 @@
     <string name="replay_year_open">Ouvrir votre Replay %1$s</string>
     <string name="replay_year_building">Création de votre année…</string>
     <string name="replay_year_opener_start">Votre année</string>
-    <string name="replay_year_opener_end">dans MOONWAVE</string>
+    <string name="replay_year_opener_end">dans VYPR MUSIC</string>
     <string name="replay_year_opener_detail">Revenons sur ce que vous avez écouté.</string>
     <string name="replay_year_minutes_start">Cette année, vous avez écouté pendant</string>
     <plurals name="replay_year_minutes_word">
@@ -1586,22 +1586,22 @@
     <string name="about_credits_bitchord_subtitle">Architecture principale, moteur audio et ressources UI (@kushagrasinghx)</string>
     <string name="about_credits_mochy">Mochy Music · @realidkroo</string>
     <string name="about_credits_mochy_subtitle">Design et ressources d’écran d’accueil et de collection</string>
-    <string name="about_license_body">MOONWAVE\nCopyright © 2026 Mahfuz Rahman (@rmdmahfuz727-sudo)\n\nLicensed under the GNU General Public License v3.0 (GPL-3.0).\n\nAttributions &amp; Asset Credits:\n• BitChord — Kushagra Singh (@kushagrasinghx), GPL-3.0\n  Core architecture, audio engine, and base UI components.\n• Mochy Music — @realidkroo, GPL-3.0\n  Home screen, hero carousel, and collection UI design &amp; assets.\n• NewPipe Extractor, Gramophone, AndroidX Media3, LRCLIB, Jaudiotagger.</string>
-    <string name="contributor_mahfuz_bio">Creator and lead developer of MOONWAVE.</string>
+    <string name="about_license_body">VYPR MUSIC\nCopyright © 2026 Mahfuz Rahman (@rmdmahfuz727-sudo)\n\nLicensed under the GNU General Public License v3.0 (GPL-3.0).\n\nAttributions &amp; Asset Credits:\n• BitChord — Kushagra Singh (@kushagrasinghx), GPL-3.0\n  Core architecture, audio engine, and base UI components.\n• Mochy Music — @realidkroo, GPL-3.0\n  Home screen, hero carousel, and collection UI design &amp; assets.\n• NewPipe Extractor, Gramophone, AndroidX Media3, LRCLIB, Jaudiotagger.</string>
+    <string name="contributor_mahfuz_bio">Creator and lead developer of VYPR MUSIC.</string>
     <string name="contributor_role_design">UI/UX Design &amp; Assets</string>
     <string name="contributor_role_upstream">Upstream Core</string>
     <string name="dashboard_badge_local">LOCAL</string>
     <string name="dashboard_badge_synced">SYNCED</string>
-    <string name="dashboard_capsule_about">About app</string>
+    <string name="dashboard_capsule_about">Check for updates</string>
     <string name="dashboard_capsule_update">Update!</string>
     <string name="dashboard_community_subtitle">Chat, feedback &amp; releases</string>
-    <string name="dashboard_github_community">MOONWAVE on GitHub</string>
+    <string name="dashboard_github_community">VYPR MUSIC on GitHub</string>
     <string name="dashboard_greeting_afternoon">Good afternoon</string>
     <string name="dashboard_greeting_evening">Good evening</string>
     <string name="dashboard_greeting_morning">Good morning</string>
     <string name="dashboard_greeting_night">Good night</string>
     <string name="dashboard_hide_card">Hide ID</string>
-    <string name="dashboard_join_discord">Join MOONWAVE\'s Discord server</string>
+    <string name="dashboard_join_discord">Join VYPR MUSIC\'s Discord server</string>
     <string name="dashboard_listener_fallback">Listener</string>
     <string name="dashboard_listening_since">Since %1$s</string>
     <string name="dashboard_meet_developers">Meet the developer &amp; contributors</string>
@@ -1611,7 +1611,7 @@
     <string name="dashboard_total_listening_time">TOTAL\nLISTENING\nTIME</string>
     <string name="dashboard_unit_hours">h</string>
     <string name="dashboard_unit_minutes">m</string>
-    <string name="dashboard_version_about">Version · About app</string>
+    <string name="dashboard_version_about">Version</string>
     <string name="dashboard_view_profile">View profile</string>
     <string name="dashboard_view_stats">View stats</string>
     <string name="dashboard_view_stats_tracks">View stats · %1$d tracks</string>
@@ -1667,7 +1667,7 @@
     <string name="contributors_section">Contributors</string>
     <string name="open_source_credits">Open Source Credits</string>
     <string name="github_profile">GitHub Profile</string>
-    <string name="moonwave_repository">MOONWAVE Repository</string>
+    <string name="moonwave_repository">VYPR MUSIC Repository</string>
     <string name="issue_tracker">Issue Tracker</string>
     <string name="gpl_license_title">GNU General Public License v3.0</string>
 
@@ -1693,13 +1693,45 @@
     <string name="animated_player_gradient">Animated gradient</string>
     <string name="animated_player_gradient_subtitle">Smoothly drift palette colors behind the player</string>
     <string name="support_us">Support Us</string>
-    <string name="support_us_subtitle">MOONWAVE is free and ad-free — support ongoing development</string>
-    <string name="support_moonwave_heading">Support MOONWAVE\'s development!</string>
-    <string name="support_moonwave_body">MOONWAVE is a free music player built with passion. If you enjoy using the app, consider supporting its development. Every contribution helps keep the project alive.</string>
+    <string name="support_us_subtitle">VYPR MUSIC is free and ad-free — support ongoing development</string>
+    <string name="support_moonwave_heading">Support VYPR MUSIC\'s development!</string>
+    <string name="support_moonwave_body">VYPR MUSIC is a free music player built with passion. If you enjoy using the app, consider supporting its development. Every contribution helps keep the project alive.</string>
     <string name="support_on_kofi">Support on Ko-fi</string>
     <string name="star_on_github">Star on GitHub</string>
     <string name="no_thanks">No, thanks</string>
     <string name="support_link_unavailable">Support link is not configured on this device</string>
     <string name="support_reminder_toggle">Voluntary support reminder</string>
     <string name="support_reminder_toggle_subtitle">Occasionally show a dismissible Support Us sheet when idle</string>
+
+    <string name="progress_bar_style">Progress bar style</string>
+    <string name="progress_bar_style_subtitle">Wave, thickness, thumb and more</string>
+    <string name="wave_styles">Wave styles</string>
+    <string name="wave_styles_subtitle">Draw the played part of the bar as a moving wave</string>
+    <string name="unplayed_track_opacity">Unplayed track opacity</string>
+    <string name="reset_to_defaults">Reset to defaults</string>
+    <string name="reset_progress_defaults_confirm">Reset progress bar style, wave styles toggle, and unplayed track opacity to defaults?</string>
+    <string name="update_checking_title">Checking for updates</string>
+    <string name="update_checking_subtitle">Looking for a newer VYPR MUSIC release…</string>
+    <string name="update_already_latest">Already latest</string>
+    <string name="update_already_latest_notes">You are running the latest VYPR MUSIC release.</string>
+    <string name="update_failed_title">Failed to check</string>
+    <string name="update_what_changed">What changed on v%1$s</string>
+    <string name="update_check_again">Check again</string>
+    <string name="update_open_in_web">Open in web</string>
+    <string name="update_no_thanks">No thanks</string>
+    <string name="settings_grid_section_audio">Audio Stuff</string>
+    <string name="settings_grid_section_behaviour_looks">App Behaviour and looks</string>
+    <string name="settings_grid_section_integrations_module">Integrations &amp; module</string>
+    <string name="settings_grid_section_app_usage">App usage</string>
+    <string name="settings_view_label">view</string>
+    <string name="settings_view_grid">Grid view</string>
+    <string name="settings_view_list">List view</string>
+    <string name="dashboard_what_to_do">What you want to do?</string>
+    <string name="dashboard_listening_stats">Listening stats</string>
+    <string name="dashboard_extras_section">VYPR MUSIC extras</string>
+    <string name="dashboard_replay_banner_title">VYPR MUSIC Replay</string>
+    <string name="dashboard_listen_together_sub">Sync playback with friends in real time</string>
+    <string name="sources_and_addons">Sources &amp; Addons</string>
+    <string name="sources_and_addons_subtitle">Manage music providers and custom scripts</string>
+    <string name="support_the_project">Support the project</string>
 </resources>

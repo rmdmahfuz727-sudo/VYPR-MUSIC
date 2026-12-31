@@ -93,6 +93,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val playerLayoutStyle get() = AppSettings.playerLayoutStyle
         override val playerBackgroundMode get() = AppSettings.playerBackgroundMode
         override val animatedPlayerGradient get() = AppSettings.animatedPlayerGradient
+        override val progressBarStyle get() = AppSettings.progressBarStyle
+        override val waveStylesEnabled get() = AppSettings.waveStylesEnabled
+        override val unplayedTrackOpacity get() = AppSettings.unplayedTrackOpacity
         override val lyricsBlur get() = AppSettings.lyricsBlur
         override val lyricsOffsetMs get() = AppSettings.lyricsOffsetMs
         override val lyricsSourceOrder get() = AppSettings.lyricsSourceOrder

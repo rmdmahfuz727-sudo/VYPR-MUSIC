@@ -10,8 +10,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -157,7 +162,9 @@ import com.music.bitchord.ui.screens.settings.RecommendedSettingsSection
 import com.music.bitchord.ui.screens.settings.SettingDestination
 import com.music.bitchord.ui.screens.settings.SettingsCategoryCard
 import com.music.bitchord.ui.screens.settings.SettingsInventory
+import com.music.bitchord.ui.screens.settings.SettingsGridContent
 import com.music.bitchord.ui.screens.settings.SettingsTokens
+import com.music.bitchord.ui.screens.settings.SettingsViewSwitcher
 import com.music.bitchord.ui.screens.settings.SupportUsModalSheet
 import com.music.bitchord.ui.screens.settings.editorialCardSurface
 import com.music.bitchord.ui.screens.settings.rememberSettingsRecommendations
@@ -248,8 +255,196 @@ fun SettingsScreen(
     onOpenDriveDevices: () -> Unit = {},
     /** Opens the interactive full-screen Player Style gallery. */
     onOpenPlayerStyleGallery: () -> Unit = {},
+    /** Opens the Progress Bar & Wave Styles screen. */
+    onOpenProgressBarStyle: () -> Unit = {},
 ) {
     val context = LocalContext.current
+
+    fun navigateToMainDestination(destination: SettingDestination) {
+        when (destination) {
+            is SettingDestination.Section -> onOpenSection(destination.category)
+            is SettingDestination.Choice -> onOpenChoice(destination.choice)
+            is SettingDestination.Route -> when (destination.route) {
+                AppRoute.Equalizer -> onEqualizer()
+                AppRoute.Replay -> onOpenReplay()
+                AppRoute.AccountScrobbling -> onAccountScrobbling()
+                AppRoute.ListenTogether -> onListenTogether()
+                AppRoute.DriveBackup -> onDriveBackup()
+                AppRoute.Sources -> onSources()
+                AppRoute.DriveDevices -> onOpenDriveDevices()
+                AppRoute.ProgressBarStyle -> onOpenProgressBarStyle()
+                else -> Unit
+            }
+        }
+    }
+
+    // Fast path for the main Settings landing page: avoids subscribing to 95+ category
+    // StateFlows and search groups, eliminating tap-to-open lag on Settings cards.
+    if (section == null) {
+        val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+        val isGridView by AppSettings.settingsGridView.collectAsStateWithLifecycle()
+        val profileAvatarUri by AppSettings.profileAvatarUri.collectAsStateWithLifecycle()
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+        val searching = searchQuery.isNotBlank()
+        val recommendations = rememberSettingsRecommendations(signedIn = signedIn)
+        val avatarModel: Any? = profileAvatarUri.ifBlank { null } ?: account?.thumbnailUrl
+        val landingScroll = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
+
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(SettingsTokens.pageBackground())
+                .verticalScroll(landingScroll)
+                .padding(contentPadding),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_logo),
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                    )
+                    Text(
+                        text = stringResource(R.string.settings),
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(SettingsTokens.cardContainer())
+                        .thumbnailBorder(CircleShape)
+                        .clickable(onClick = onOpenProfile),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (avatarModel != null) {
+                        AsyncImage(
+                            model = avatarModel,
+                            contentDescription = stringResource(R.string.dashboard_view_profile),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = SfIcons.Person,
+                            contentDescription = stringResource(R.string.dashboard_view_profile),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            SearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                onSubmit = {},
+                placeholder = stringResource(R.string.settings_search_hint),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+            )
+
+            if (!searching) {
+                AnimatedContent(
+                    targetState = isGridView,
+                    transitionSpec = {
+                        if (reduceAnimation) {
+                            fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                        } else {
+                            fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(140, easing = FastOutSlowInEasing))
+                        }
+                    },
+                    label = "settingsGridListSwitch",
+                ) { gridMode ->
+                    if (gridMode) {
+                        SettingsGridContent(
+                            recommendations = recommendations,
+                            reduceAnimation = reduceAnimation,
+                            onOpenSection = onOpenSection,
+                            onOpenDestination = ::navigateToMainDestination,
+                            onOpenRoute = { route ->
+                                navigateToMainDestination(SettingDestination.Route(route))
+                            },
+                        )
+                    } else {
+                        Column(Modifier.fillMaxWidth()) {
+                            RecommendedSettingsSection(
+                                recommendations = recommendations,
+                                reduceAnimation = reduceAnimation,
+                                onSelect = ::navigateToMainDestination,
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp)
+                                    .height(0.8.dp)
+                                    .background(SettingsTokens.hairline()),
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            SettingsCategoryList(
+                                reduceAnimation = reduceAnimation,
+                                onOpen = onOpenSection,
+                            )
+                        }
+                    }
+                }
+                SettingsViewSwitcher(
+                    isGridView = isGridView,
+                    onSelectGrid = AppSettings::setSettingsGridView,
+                )
+                Spacer(Modifier.height(24.dp))
+            } else {
+                val searchResults = remember(searchQuery, context) {
+                    SettingsInventory.search(searchQuery) { context.getString(it) }
+                }
+                if (searchResults.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.no_matching_settings),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SettingsTokens.mutedText(),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        searchResults.forEach { item ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .editorialCardSurface(shape = SettingsTokens.CardShape),
+                            ) {
+                                SettingsRow(
+                                    icon = item.category.icon,
+                                    title = stringResource(item.titleRes),
+                                    subtitle = item.descriptionRes?.let { stringResource(it) }
+                                        ?: stringResource(item.category.title),
+                                    onClick = { navigateToMainDestination(item.destination) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
 
     val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
@@ -297,7 +492,10 @@ fun SettingsScreen(
     val musicBarCornerRadius by AppSettings.musicBarCornerRadius.collectAsStateWithLifecycle()
     val musicBarAccentTint by AppSettings.musicBarAccentTint.collectAsStateWithLifecycle()
     val navbarStyle by AppSettings.navbarStyle.collectAsStateWithLifecycle()
+    val progressBarStyle by AppSettings.progressBarStyle.collectAsStateWithLifecycle()
+    val waveStylesEnabled by AppSettings.waveStylesEnabled.collectAsStateWithLifecycle()
     val supportPromptEnabled by AppSettings.supportPromptEnabled.collectAsStateWithLifecycle()
+    val isGridView by AppSettings.settingsGridView.collectAsStateWithLifecycle()
     var showSupportUsSheet by remember { mutableStateOf(false) }
     val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
     val hideLyricsPreview by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
@@ -470,6 +668,7 @@ fun SettingsScreen(
                 AppRoute.DriveBackup -> onDriveBackup()
                 AppRoute.Sources -> onSources()
                 AppRoute.DriveDevices -> onOpenDriveDevices()
+                AppRoute.ProgressBarStyle -> onOpenProgressBarStyle()
                 else -> Unit
             }
         }
@@ -558,25 +757,52 @@ fun SettingsScreen(
             )
 
             if (!searching) {
-                RecommendedSettingsSection(
-                    recommendations = recommendations,
-                    reduceAnimation = reduceAnimation,
-                    onSelect = ::navigateToDestination,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-                Spacer(Modifier.height(16.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .height(0.8.dp)
-                        .background(SettingsTokens.hairline()),
-                )
-                Spacer(Modifier.height(16.dp))
-                SettingsCategoryList(
-                    reduceAnimation = reduceAnimation,
-                    onOpen = onOpenSection,
-                )
+                AnimatedContent(
+                    targetState = isGridView,
+                    transitionSpec = {
+                        if (reduceAnimation) {
+                            fadeIn(tween(120)) togetherWith fadeOut(tween(120))
+                        } else {
+                            fadeIn(tween(240, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(180, easing = FastOutSlowInEasing))
+                        }
+                    },
+                    label = "settingsGridListSwitch",
+                ) { gridMode ->
+                    if (gridMode) {
+                        SettingsGridContent(
+                            recommendations = recommendations,
+                            reduceAnimation = reduceAnimation,
+                            onOpenSection = onOpenSection,
+                            onOpenDestination = ::navigateToDestination,
+                            onOpenRoute = { route ->
+                                navigateToDestination(SettingDestination.Route(route))
+                            },
+                        )
+                    } else {
+                        Column(Modifier.fillMaxWidth()) {
+                            RecommendedSettingsSection(
+                                recommendations = recommendations,
+                                reduceAnimation = reduceAnimation,
+                                onSelect = ::navigateToDestination,
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp)
+                                    .height(0.8.dp)
+                                    .background(SettingsTokens.hairline()),
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            SettingsCategoryList(
+                                reduceAnimation = reduceAnimation,
+                                onOpen = onOpenSection,
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 SettingsCategoryCard(
                     title = stringResource(R.string.support_us),
@@ -586,6 +812,11 @@ fun SettingsScreen(
                     onClick = { showSupportUsSheet = true },
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
+                SettingsViewSwitcher(
+                    isGridView = isGridView,
+                    onSelectGrid = AppSettings::setSettingsGridView,
+                )
+                Spacer(Modifier.height(24.dp))
             } else {
                 val searchResults = remember(searchQuery, context) {
                     SettingsInventory.search(searchQuery) { context.getString(it) }
@@ -1341,6 +1572,35 @@ fun SettingsScreen(
             search,
             header = stringResource(R.string.settings_cat_now_playing),
         ) {
+            val waveStylesTitle = stringResource(R.string.wave_styles)
+            row(waveStylesTitle, "moving wave", "progress bar") {
+                SettingsRow(
+                    icon = SfIcons.Waves,
+                    title = waveStylesTitle,
+                    subtitle = stringResource(R.string.wave_styles_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = waveStylesEnabled,
+                            onCheckedChange = AppSettings::setWaveStylesEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setWaveStylesEnabled(!waveStylesEnabled) },
+                )
+            }
+            val progressBarStyleTitle = stringResource(R.string.progress_bar_style)
+            row(
+                progressBarStyleTitle,
+                progressBarStyle.displayName,
+                "wave", "waveform", "scallop", "morse", "marble", "skyline", "slinky", "meadow", "zip",
+            ) {
+                SettingsRow(
+                    icon = SfIcons.GraphicEq,
+                    title = progressBarStyleTitle,
+                    subtitle = stringResource(R.string.progress_bar_style_subtitle),
+                    value = progressBarStyle.displayName,
+                    onClick = onOpenProgressBarStyle,
+                )
+            }
             val playerStyleTitle = stringResource(R.string.player_style)
             row(playerStyleTitle, "arc", "asymmetric", "scallop", "clover", "burst", "vista", "immersive", "disc", "card", "capsule") {
                 PlayerStylePickerCard(
@@ -2223,15 +2483,6 @@ fun SettingsScreen(
                     onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rmdmahfuz727-sudo/MOONWAVE")))
                     },
-                )
-            }
-            row(stringResource(R.string.check_for_updates), stringResource(R.string.check_for_updates_subtitle), "updater", "update") {
-                SettingsRow(
-                    icon = SfIcons.Cached,
-                    title = stringResource(R.string.check_for_updates),
-                    subtitle = stringResource(R.string.check_for_updates_subtitle),
-                    value = updateAvailable?.let { stringResource(R.string.update_available, it.version) },
-                    onClick = onCheckUpdates,
                 )
             }
             row(stringResource(R.string.about_license), stringResource(R.string.about_license_summary), "GPL", "license") {
@@ -3342,7 +3593,6 @@ private fun SettingsCategoryList(
     onOpen: (SettingsCategory) -> Unit,
 ) {
     val primary = SettingsCategory.entries.filter { it.isPrimary }
-    val secondary = SettingsCategory.entries.filter { !it.isPrimary }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3358,24 +3608,6 @@ private fun SettingsCategoryList(
                 reduceAnimation = reduceAnimation,
                 onClick = { onOpen(category) },
             )
-        }
-        if (secondary.isNotEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-                    .height(0.8.dp)
-                    .background(SettingsTokens.hairline()),
-            )
-            secondary.forEach { category ->
-                SettingsCategoryCard(
-                    title = stringResource(category.title),
-                    subtitle = stringResource(category.subtitle),
-                    icon = category.icon,
-                    reduceAnimation = reduceAnimation,
-                    onClick = { onOpen(category) },
-                )
-            }
         }
     }
 }

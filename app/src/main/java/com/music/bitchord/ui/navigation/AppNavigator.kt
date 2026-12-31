@@ -62,6 +62,9 @@ sealed interface AppRoute {
 
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute
+
+    /** Progress Bar & Wave Styles customization screen. */
+    data object ProgressBarStyle : AppRoute
 }
 
 /**

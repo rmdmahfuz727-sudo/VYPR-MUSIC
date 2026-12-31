@@ -15,6 +15,7 @@ import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.PlayerBackgroundMode
 import com.music.bitchord.data.settings.PlayerLayoutStyle
 import com.music.bitchord.data.settings.PlayerTheme
+import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.data.settings.SmartAnalysis
 import com.music.bitchord.data.settings.MixBlend
 import com.music.bitchord.data.settings.MixTransitionView
@@ -282,6 +283,9 @@ interface PlayerSettingsSource {
     val playerLayoutStyle: StateFlow<PlayerLayoutStyle> get() = defaultPlayerLayoutStyle
     val playerBackgroundMode: StateFlow<PlayerBackgroundMode> get() = defaultPlayerBackgroundMode
     val animatedPlayerGradient: StateFlow<Boolean> get() = defaultFalseStateFlow
+    val progressBarStyle: StateFlow<ProgressBarStyle> get() = defaultProgressBarStyle
+    val waveStylesEnabled: StateFlow<Boolean> get() = defaultTrueStateFlow
+    val unplayedTrackOpacity: StateFlow<Float> get() = defaultUnplayedOpacityStateFlow
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
@@ -340,6 +344,9 @@ private val defaultAutoMixArtwork: StateFlow<AutoMixArtworkPreferences> = Mutabl
 private val defaultPlayerLayoutStyle: StateFlow<PlayerLayoutStyle> = MutableStateFlow(PlayerLayoutStyle.CLASSIC)
 private val defaultPlayerBackgroundMode: StateFlow<PlayerBackgroundMode> = MutableStateFlow(PlayerBackgroundMode.ARTWORK)
 private val defaultFalseStateFlow: StateFlow<Boolean> = MutableStateFlow(false)
+private val defaultTrueStateFlow: StateFlow<Boolean> = MutableStateFlow(ProgressBarStyle.DEFAULT_WAVE_ENABLED)
+private val defaultProgressBarStyle: StateFlow<ProgressBarStyle> = MutableStateFlow(ProgressBarStyle.DEFAULT_STYLE)
+private val defaultUnplayedOpacityStateFlow: StateFlow<Float> = MutableStateFlow(ProgressBarStyle.DEFAULT_UNPLAYED_OPACITY)
 
 /** The lyric offset sheet's range, in milliseconds either way. */
 const val MIN_LYRICS_OFFSET_MS = -5_000

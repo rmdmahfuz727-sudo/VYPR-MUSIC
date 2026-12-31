@@ -53,6 +53,9 @@ object AppUpdateChecker {
 
     private const val CACHE_SUBDIR = "updates"
 
+    internal const val RELEASES_PAGE_URL =
+        "https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases"
+
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/rmdmahfuz727-sudo/MOONWAVE/releases/latest"
 
@@ -60,6 +63,30 @@ object AppUpdateChecker {
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
+
+    /** Full check lifecycle exposed to the About modal update bottom sheet. */
+    sealed interface CheckState {
+        data object Idle : CheckState
+        data class Checking(val currentVersion: String) : CheckState
+        data class AlreadyLatest(
+            val currentVersion: String,
+            val latestVersion: String,
+            val releaseUrl: String?,
+            val notes: String?,
+        ) : CheckState
+        data class UpdateAvailable(
+            val currentVersion: String,
+            val info: UpdateInfo,
+        ) : CheckState
+        data class Failed(
+            val currentVersion: String,
+            val message: String,
+            val fallbackReleaseUrl: String = RELEASES_PAGE_URL,
+        ) : CheckState
+    }
+
+    private val _checkState = MutableStateFlow<CheckState>(CheckState.Idle)
+    val checkState = _checkState.asStateFlow()
 
     /** Where this update's APK download currently stands, for the dialog's progress row. */
     sealed interface DownloadState {
@@ -76,28 +103,74 @@ object AppUpdateChecker {
     @Volatile
     private var downloadCancelled = false
 
-    suspend fun check() = withContext(Dispatchers.IO) {
+    suspend fun check(force: Boolean = false) = withContext(Dispatchers.IO) {
+        if (!force && _checkState.value is CheckState.Checking) return@withContext
+        val currentVersion = BuildConfig.VERSION_NAME
+        _checkState.value = CheckState.Checking(currentVersion)
         runCatching {
             val request = Request.Builder().url(LATEST_RELEASE_URL).build()
             val body = Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) null else response.body?.string()
-            } ?: return@runCatching
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
-            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val asset = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
-            val notes = release["body"]?.jsonPrimitive?.contentOrNull
-            val latest = tag.removePrefix("v")
-            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
-                _available.value = UpdateInfo(
+                check(response.isSuccessful) { "GitHub returned HTTP ${response.code}" }
+                response.body?.string() ?: error("Empty response from GitHub")
+            }
+            val evaluated = evaluateReleaseJson(
+                body = body,
+                currentVersion = currentVersion,
+                supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                apkPrefix = BuildConfig.UPDATE_APK_PREFIX,
+            )
+            _checkState.value = evaluated
+            _available.value = (evaluated as? CheckState.UpdateAvailable)?.info
+        }.onFailure { err ->
+            _checkState.value = CheckState.Failed(
+                currentVersion = currentVersion,
+                message = err.message ?: "Unable to reach GitHub Releases",
+                fallbackReleaseUrl = RELEASES_PAGE_URL,
+            )
+        }
+    }
+
+    internal fun evaluateReleaseJson(
+        body: String,
+        currentVersion: String,
+        supportedAbis: List<String>,
+        apkPrefix: String,
+    ): CheckState {
+        val release = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            ?: return CheckState.Failed(
+                currentVersion = currentVersion,
+                message = "Invalid release metadata received",
+                fallbackReleaseUrl = RELEASES_PAGE_URL,
+            )
+        val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull
+            ?: return CheckState.Failed(
+                currentVersion = currentVersion,
+                message = "Release tag missing from GitHub response",
+                fallbackReleaseUrl = RELEASES_PAGE_URL,
+            )
+        val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: RELEASES_PAGE_URL
+        val asset = selectUpdateApk(release, supportedAbis, apkPrefix)
+        val notes = release["body"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        val latest = tag.removePrefix("v")
+        return if (isNewer(latest, currentVersion)) {
+            CheckState.UpdateAvailable(
+                currentVersion = currentVersion,
+                info = UpdateInfo(
                     version = latest,
                     releaseUrl = url,
                     apkUrl = asset?.url,
                     apkSha256 = asset?.sha256,
                     apkSize = asset?.size,
                     notes = notes,
-                )
-            }
+                ),
+            )
+        } else {
+            CheckState.AlreadyLatest(
+                currentVersion = currentVersion,
+                latestVersion = latest,
+                releaseUrl = url,
+                notes = notes,
+            )
         }
     }
 

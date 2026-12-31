@@ -91,7 +91,7 @@ fun HomeTopBarLeading(
             val markBlur = (progress * 8f).dp
             Image(
                 painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = "MOONWAVE",
+                contentDescription = "VYPR MUSIC",
                 modifier = Modifier
                     .size(34.dp)
                     .graphicsLayer {
@@ -174,13 +174,13 @@ fun HomeHeader(
     ) {
         Image(
             painter = painterResource(Res.drawable.ic_logo),
-            contentDescription = "MOONWAVE",
+            contentDescription = "VYPR MUSIC",
             modifier = Modifier.size(logoSize),
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f, fill = false)) {
             Text(
-                text = "MOONWAVE",
+                text = "VYPR MUSIC",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,

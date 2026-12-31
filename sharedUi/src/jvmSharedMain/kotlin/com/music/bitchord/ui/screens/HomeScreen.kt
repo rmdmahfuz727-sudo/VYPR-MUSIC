@@ -954,7 +954,7 @@ private fun HomeTitle(
         ) {
             Image(
                 painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = "MOONWAVE",
+                contentDescription = "VYPR MUSIC",
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(LOGO_ASPECT),
@@ -962,7 +962,7 @@ private fun HomeTitle(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "MOONWAVE",
+                    text = "VYPR MUSIC",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,

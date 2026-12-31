@@ -337,6 +337,36 @@ object SettingsInventory {
 
         // ---- Now Playing ----
         CanonicalSetting(
+            id = "progress_bar_style",
+            category = SettingsCategory.NOW_PLAYING,
+            titleRes = R.string.progress_bar_style,
+            descriptionRes = R.string.progress_bar_style_subtitle,
+            preferenceKey = "progress_bar_style",
+            destination = SettingDestination.Route(AppRoute.ProgressBarStyle),
+            keywords = listOf(
+                "progress bar", "wave", "waveform", "rhythm", "scallop", "morse",
+                "stretch pill", "bowed string", "marble", "constellation", "tide",
+                "chapters", "skyline", "zip", "slinky", "meadow", "seek", "scrubber",
+            ),
+        ),
+        CanonicalSetting(
+            id = "wave_styles_enabled",
+            category = SettingsCategory.NOW_PLAYING,
+            titleRes = R.string.wave_styles,
+            descriptionRes = R.string.wave_styles_subtitle,
+            preferenceKey = "progress_wave_style",
+            destination = SettingDestination.Route(AppRoute.ProgressBarStyle),
+            keywords = listOf("wave styles", "moving wave", "progress bar", "animation"),
+        ),
+        CanonicalSetting(
+            id = "unplayed_track_opacity",
+            category = SettingsCategory.NOW_PLAYING,
+            titleRes = R.string.unplayed_track_opacity,
+            preferenceKey = "progress_track_opacity",
+            destination = SettingDestination.Route(AppRoute.ProgressBarStyle),
+            keywords = listOf("opacity", "unplayed", "progress track", "transparency"),
+        ),
+        CanonicalSetting(
             id = "player_layout_style",
             category = SettingsCategory.NOW_PLAYING,
             titleRes = R.string.player_style,
@@ -870,14 +900,6 @@ object SettingsInventory {
             keywords = listOf("developer", "rmdmahfuz727-sudo", "github", "mahfuz"),
         ),
         CanonicalSetting(
-            id = "about_updates",
-            category = SettingsCategory.ABOUT,
-            titleRes = R.string.check_for_updates,
-            descriptionRes = R.string.check_for_updates_subtitle,
-            destination = SettingDestination.Section(SettingsCategory.ABOUT),
-            keywords = listOf("updater", "update", "release"),
-        ),
-        CanonicalSetting(
             id = "about_license",
             category = SettingsCategory.ABOUT,
             titleRes = R.string.about_license,
@@ -900,14 +922,6 @@ object SettingsInventory {
             descriptionRes = R.string.about_credits_mochy_subtitle,
             destination = SettingDestination.Section(SettingsCategory.ABOUT),
             keywords = listOf("mochy", "realidkroo", "credits", "assets"),
-        ),
-        CanonicalSetting(
-            id = "support_us",
-            category = SettingsCategory.ABOUT,
-            titleRes = R.string.support_us,
-            descriptionRes = R.string.support_us_subtitle,
-            destination = SettingDestination.Section(SettingsCategory.ABOUT),
-            keywords = listOf("support", "donate", "ko-fi", "github", "star"),
         ),
         CanonicalSetting(
             id = "support_prompt_enabled",

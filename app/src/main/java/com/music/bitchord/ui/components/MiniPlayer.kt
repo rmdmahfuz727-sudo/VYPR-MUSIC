@@ -78,6 +78,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import com.music.bitchord.data.settings.MusicBarStyle
+import com.music.bitchord.ui.player.MoonwaveProgressAccent
+import com.music.bitchord.ui.player.StyledProgressTrack
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -697,21 +699,29 @@ fun MiniPlayer(
                 NextButton(slotSize = if (isCompact) 36.dp else GLYPH_SLOT)
             }
             if (isMinimal || isFloating || isExpressive) {
-                val p = progress().coerceIn(0f, 1f)
+                val progressStyle by AppSettings.progressBarStyle.collectAsStateWithLifecycle()
+                val waveEnabled by AppSettings.waveStylesEnabled.collectAsStateWithLifecycle()
+                val unplayedOpacity by AppSettings.unplayedTrackOpacity.collectAsStateWithLifecycle()
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = if (isMinimal) 10.dp else 16.dp)
-                        .padding(bottom = if (isMinimal) 4.dp else 6.dp)
-                        .height(2.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f)),
+                        .padding(horizontal = if (isMinimal) 8.dp else 14.dp)
+                        .padding(bottom = if (isMinimal) 2.dp else 4.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(p)
-                            .background(if (isExpressive) accentColor else MaterialTheme.colorScheme.onBackground),
+                    StyledProgressTrack(
+                        value = progress,
+                        style = progressStyle,
+                        waveEnabled = waveEnabled,
+                        unplayedOpacity = unplayedOpacity,
+                        isPlaying = isPlaying && animationsActive,
+                        reduceAnimation = reduceAnimation,
+                        onValueChange = {},
+                        seedKey = song.videoId,
+                        playedColor = if (isExpressive) accentColor else MoonwaveProgressAccent,
+                        unplayedBaseColor = MaterialTheme.colorScheme.onBackground,
+                        thumbColor = MaterialTheme.colorScheme.onBackground,
+                        compact = true,
+                        interactive = false,
                     )
                 }
             }

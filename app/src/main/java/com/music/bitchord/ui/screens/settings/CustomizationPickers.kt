@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -640,18 +641,26 @@ private fun PlayerStyleThumbSkeleton(
             PlayerLayoutStyle.ARC, PlayerLayoutStyle.ASYMMETRIC -> {
                 val side = w * 0.68f
                 val top = 12.dp.toPx()
-                val left = (w - side) / 2f
                 if (style == PlayerLayoutStyle.ARC) {
-                    drawCircle(artPaintColor, radius = side / 2f, center = Offset(w / 2f, top + side / 2f))
-                    drawArc(
-                        color = barHi,
-                        startAngle = 30f,
-                        sweepAngle = 120f,
-                        useCenter = false,
-                        topLeft = Offset(left - 3f, top - 3f),
-                        size = Size(side + 6f, side + 6f),
-                        style = Stroke(width = 2.dp.toPx()),
-                    )
+                    val cx = w / 2f
+                    val cy = top + side / 2f
+                    val rOuter = side / 2f + 4.dp.toPx()
+                    val rInner = side / 2f + 1.5.dp.toPx()
+                    drawCircle(artPaintColor, radius = side / 2f, center = Offset(cx, cy))
+                    for (t in 0 until 15) {
+                        val frac = t / 14f
+                        val deg = 148f - frac * 116f
+                        val rad = Math.toRadians(deg.toDouble())
+                        val c = cos(rad).toFloat()
+                        val s = sin(rad).toFloat()
+                        drawLine(
+                            color = if (frac <= 0.45f) barHi else barDim,
+                            start = Offset(cx + c * rInner, cy + s * rInner),
+                            end = Offset(cx + c * rOuter, cy + s * rOuter),
+                            strokeWidth = 1.4.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
                 } else {
                     drawRoundRect(artPaintColor, Offset(10.dp.toPx(), top), Size(w - 20.dp.toPx(), side), CornerRadius(12.dp.toPx(), 12.dp.toPx()))
                 }

@@ -40,15 +40,31 @@ object CanvasCache {
      */
     private const val CACHE_LIMIT_BYTES = 150L * 1024 * 1024
 
-    private lateinit var cache: SimpleCache
+    private val lock = Any()
+    @Volatile private var appContext: Context? = null
+    @Volatile private var cache: SimpleCache? = null
 
-    /** Opened once per process, alongside [com.music.bitchord.playback.AudioCache.init]. */
+    /** Captures context without blocking startup on SQLite/disk cache open. */
     fun init(context: Context) {
-        cache = SimpleCache(
-            File(context.cacheDir, "canvas"),
-            LeastRecentlyUsedCacheEvictor(CACHE_LIMIT_BYTES),
-            StandaloneDatabaseProvider(context),
-        )
+        appContext = context.applicationContext
+    }
+
+    /** Opens the disk cache if not already open (safe to call off the main thread). */
+    fun warmUp() {
+        ensureCache()
+    }
+
+    private fun ensureCache(): SimpleCache {
+        cache?.let { return it }
+        synchronized(lock) {
+            cache?.let { return it }
+            val context = checkNotNull(appContext) { "CanvasCache.init was not called" }
+            return SimpleCache(
+                File(context.cacheDir, "canvas"),
+                LeastRecentlyUsedCacheEvictor(CACHE_LIMIT_BYTES),
+                StandaloneDatabaseProvider(context),
+            ).also { cache = it }
+        }
     }
 
     /**
@@ -60,7 +76,7 @@ object CanvasCache {
      */
     fun dataSourceFactory(upstream: DataSource.Factory): DataSource.Factory =
         CacheDataSource.Factory()
-            .setCache(cache)
+            .setCache(ensureCache())
             .setUpstreamDataSourceFactory(upstream)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 }

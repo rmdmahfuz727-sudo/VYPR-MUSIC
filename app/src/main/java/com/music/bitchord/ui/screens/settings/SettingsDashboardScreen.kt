@@ -57,10 +57,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -86,6 +89,7 @@ import com.music.bitchord.data.stats.ReplayPeriod
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.icons.SfIcons
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -112,6 +116,9 @@ fun SettingsDashboardScreen(
     onOpenReplay: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAboutSection: () -> Unit,
+    onOpenSources: () -> Unit = {},
+    onOpenListenTogether: () -> Unit = {},
+    onCheckUpdates: () -> Unit = onOpenAboutSection,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -155,6 +162,7 @@ fun SettingsDashboardScreen(
     }
 
     var cardExpanded by rememberSaveable { mutableStateOf(true) }
+    var showSupportSheet by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -242,37 +250,108 @@ fun SettingsDashboardScreen(
             }
         }
 
-        // Real Listening Statistics Card
-        ListeningTimeDashboardCard(
-            totalMs = totalListeningMs,
-            distinctSongs = distinctSongs,
-            reduceAnimation = reduceAnimation,
-            onViewStats = onOpenReplay,
-        )
+        // Real "What you want to do?" Action Grid matching MOCHY 10.3.2
+        DashboardSectionEnter(index = 1, reduceAnimation = reduceAnimation) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.dashboard_what_to_do),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        letterSpacing = (-0.3).sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DashboardTileCard(
+                        title = stringResource(R.string.dashboard_open_settings),
+                        icon = SfIcons.Settings,
+                        reduceAnimation = reduceAnimation,
+                        onClick = onOpenSettings,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                DashboardSourcesBannerCard(
+                    reduceAnimation = reduceAnimation,
+                    onClick = onOpenSources,
+                )
+            }
+        }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(22.dp))
 
-        // App Version & Update / About Card
-        VersionDashboardCard(
-            updateAvailable = updateAvailable,
-            reduceAnimation = reduceAnimation,
-            onCardClick = onOpenAboutSection,
-            onPillClick = onOpenAboutSection,
-        )
+        // "MOONWAVE extras" Section
+        DashboardSectionEnter(index = 2, reduceAnimation = reduceAnimation) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.dashboard_extras_section),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        letterSpacing = (-0.3).sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
 
-        Spacer(Modifier.height(14.dp))
+                // Replay / Listening Stats Rich Banner
+                ReplayExtrasBannerCard(
+                    totalMs = totalListeningMs,
+                    distinctSongs = distinctSongs,
+                    reduceAnimation = reduceAnimation,
+                    onClick = onOpenReplay,
+                )
 
-        // Community: Developer & Contributors
-        DeveloperCommunityCard(
-            reduceAnimation = reduceAnimation,
-            onClick = onOpenDevelopers,
-        )
+                Spacer(Modifier.height(12.dp))
 
-        Spacer(Modifier.height(12.dp))
+                // App Version & Update Card
+                VersionDashboardCard(
+                    updateAvailable = updateAvailable,
+                    reduceAnimation = reduceAnimation,
+                    onCardClick = onCheckUpdates,
+                    onPillClick = onCheckUpdates,
+                )
 
-        // Community: Discord, when one is configured.
+                Spacer(Modifier.height(12.dp))
+
+                // App info & contributors
+                DeveloperCommunityCard(
+                    reduceAnimation = reduceAnimation,
+                    onClick = onOpenDevelopers,
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                CommunityActionCard(
+                    title = stringResource(R.string.support_the_project),
+                    subtitle = stringResource(R.string.support_us_subtitle),
+                    icon = SfIcons.HeartFill,
+                    accentColor = Color(0xFFFF453A),
+                    reduceAnimation = reduceAnimation,
+                    onClick = { showSupportSheet = true },
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                CommunityActionCard(
+                    title = stringResource(R.string.listen_together),
+                    subtitle = stringResource(R.string.dashboard_listen_together_sub),
+                    icon = SfIcons.Groups,
+                    accentColor = Color(0xFFFF6B2C),
+                    reduceAnimation = reduceAnimation,
+                    onClick = onOpenListenTogether,
+                )
+            }
+        }
+
         val discordTarget = CommunityConfig.DISCORD_SERVER_URL.ifBlank { userDiscord }
         if (discordTarget.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
             CommunityActionCard(
                 title = stringResource(R.string.dashboard_join_discord),
                 subtitle = stringResource(R.string.dashboard_community_subtitle),
@@ -281,27 +360,13 @@ fun SettingsDashboardScreen(
                 reduceAnimation = reduceAnimation,
                 onClick = { context.openExternalUrl(discordTarget) },
             )
-            Spacer(Modifier.height(12.dp))
         }
 
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            text = stringResource(R.string.settings),
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
-        )
-
-        OpenSettingsEntryCard(
-            reduceAnimation = reduceAnimation,
-            onClick = onOpenSettings,
-        )
-
         Spacer(Modifier.height(28.dp))
+    }
+
+    if (showSupportSheet) {
+        SupportUsModalSheet(onDismiss = { showSupportSheet = false })
     }
 }
 
@@ -826,6 +891,218 @@ private fun CommunityActionCard(
             tint = SettingsTokens.mutedText(),
             modifier = Modifier.size(18.dp),
         )
+    }
+}
+
+@Composable
+private fun DashboardSectionEnter(
+    index: Int,
+    reduceAnimation: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val progress = remember { Animatable(if (reduceAnimation) 1f else 0f) }
+    LaunchedEffect(reduceAnimation) {
+        if (reduceAnimation) {
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        delay(index * 55L)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+        )
+    }
+    Box(
+        modifier = Modifier.graphicsLayer {
+            val v = progress.value
+            alpha = v
+            translationY = (1f - v) * 20.dp.toPx()
+        },
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun DashboardTileCard(
+    title: String,
+    icon: ImageVector,
+    reduceAnimation: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier
+            .pressBounce(interaction, reduceAnimation, pressedScale = 0.965f)
+            .height(104.dp)
+            .editorialCardSurface(
+                shape = RoundedCornerShape(22.dp),
+                containerColor = if (SettingsTokens.isDark()) Color(0xFF171718) else SettingsTokens.cardContainer(),
+            )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun DashboardSourcesBannerCard(
+    reduceAnimation: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .pressBounce(interaction, reduceAnimation, pressedScale = 0.975f)
+            .fillMaxWidth()
+            .editorialCardSurface(
+                shape = RoundedCornerShape(22.dp),
+                containerColor = if (SettingsTokens.isDark()) Color(0xFF171718) else SettingsTokens.cardContainer(),
+            )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(Color(0xFF28282D)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = SfIcons.Extension,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.sources_and_addons),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.sources_and_addons_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = SettingsTokens.mutedText(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = SfIcons.ChevronRight,
+            contentDescription = null,
+            tint = SettingsTokens.mutedText(),
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun ReplayExtrasBannerCard(
+    totalMs: Long,
+    distinctSongs: Int,
+    reduceAnimation: Boolean,
+    onClick: () -> Unit,
+) {
+    val totalMinutes = (totalMs / 60_000L).coerceAtLeast(0L)
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    val interaction = remember { MutableInteractionSource() }
+    val subtitleText = if (totalMinutes > 0L) {
+        "${hours}h ${minutes}m · " + if (distinctSongs > 0) {
+            stringResource(R.string.dashboard_view_stats_tracks, distinctSongs)
+        } else {
+            stringResource(R.string.dashboard_view_stats)
+        }
+    } else {
+        stringResource(R.string.dashboard_view_stats)
+    }
+
+    Box(
+        modifier = Modifier
+            .pressBounce(interaction, reduceAnimation, pressedScale = 0.975f)
+            .fillMaxWidth()
+            .height(94.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xFF281316), Color(0xFF19191D), Color(0xFF13252C)),
+                ),
+            )
+            .border(0.6.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
+            .drawWithCache {
+                val ringColor = Color.White.copy(alpha = 0.10f)
+                val cx = size.width * 0.88f
+                val cy = size.height * 0.5f
+                onDrawBehind {
+                    drawCircle(color = ringColor, radius = 26.dp.toPx(), center = Offset(cx, cy), style = Stroke(2.dp.toPx()))
+                    drawCircle(color = ringColor, radius = 44.dp.toPx(), center = Offset(cx, cy), style = Stroke(2.dp.toPx()))
+                    drawCircle(color = ringColor, radius = 64.dp.toPx(), center = Offset(cx, cy), style = Stroke(2.dp.toPx()))
+                }
+            }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.dashboard_replay_banner_title),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 20.sp,
+                        letterSpacing = (-0.4).sp,
+                    ),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = subtitleText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = Color.White.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = SfIcons.ChevronRight,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.80f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

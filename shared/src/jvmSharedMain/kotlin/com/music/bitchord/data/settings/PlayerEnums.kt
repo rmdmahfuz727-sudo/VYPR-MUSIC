@@ -92,8 +92,15 @@ enum class PlayerLayoutStyle {
         get() = this == M3_WAVY || this == M3_SCALLOP || this == M3_CLOVER || this == M3_BURST
 
     companion object {
-        fun fromSetting(raw: String?): PlayerLayoutStyle =
-            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: CLASSIC
+        fun fromSetting(raw: String?): PlayerLayoutStyle {
+            val normalized = raw?.trim().orEmpty()
+            if (normalized.equals("fluid_blend", ignoreCase = true) ||
+                normalized.equals("Fluid Blend", ignoreCase = true)
+            ) {
+                return FULL_BLEED
+            }
+            return entries.firstOrNull { it.name.equals(normalized, ignoreCase = true) } ?: CLASSIC
+        }
     }
 }
 
@@ -116,4 +123,45 @@ enum class LastPlayerScreen {
     MAIN,
     LYRICS,
     QUEUE,
+}
+
+/**
+ * Custom progress bar visual designs (reconstructed from LooperMusic 3.3.5
+ * `ProgressBarDesign` enum + visual observation).
+ */
+enum class ProgressBarStyle(val displayName: String) {
+    CLASSIC("Classic"),
+    WAVEFORM("Waveform"),
+    RHYTHM_WAVE("Rhythm Wave"),
+    SCALLOP("Scallop"),
+    MORSE("Morse"),
+    STRETCH_PILL("Stretch Pill"),
+    BOWED_STRING("Bowed String"),
+    MARBLE("Marble"),
+    CONSTELLATION("Constellation"),
+    TIDE("Tide"),
+    CHAPTERS("Chapters"),
+    SKYLINE("Skyline"),
+    ZIP("Zip"),
+    SLINKY("Slinky"),
+    MEADOW("Meadow"),
+    ;
+
+    companion object {
+        val DEFAULT_STYLE = CLASSIC
+        const val DEFAULT_WAVE_ENABLED = true
+        /** Observed default unplayed track opacity in reference video: 23%. */
+        const val DEFAULT_UNPLAYED_OPACITY = 0.23f
+        const val MIN_UNPLAYED_OPACITY = 0.05f
+        const val MAX_UNPLAYED_OPACITY = 1.0f
+
+        fun fromSetting(raw: String?): ProgressBarStyle {
+            val cleaned = raw?.trim().orEmpty()
+            val normalized = cleaned.replace("_", "").replace(" ", "")
+            return entries.firstOrNull {
+                it.name.equals(cleaned, ignoreCase = true) ||
+                    it.displayName.replace(" ", "").equals(normalized, ignoreCase = true)
+            } ?: DEFAULT_STYLE
+        }
+    }
 }

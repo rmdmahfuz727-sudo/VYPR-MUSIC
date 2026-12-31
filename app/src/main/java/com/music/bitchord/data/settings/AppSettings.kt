@@ -680,6 +680,14 @@ object AppSettings {
     val playerBackgroundMode = MutableStateFlow(PlayerBackgroundMode.ARTWORK)
     val animatedPlayerGradient = MutableStateFlow(false)
 
+    /** Progress bar design, wave animation toggle, and unplayed track opacity. */
+    val progressBarStyle = MutableStateFlow(ProgressBarStyle.DEFAULT_STYLE)
+    val waveStylesEnabled = MutableStateFlow(ProgressBarStyle.DEFAULT_WAVE_ENABLED)
+    val unplayedTrackOpacity = MutableStateFlow(ProgressBarStyle.DEFAULT_UNPLAYED_OPACITY)
+
+    /** Settings dashboard layout mode (true = Mochy-inspired Grid, false = List). */
+    val settingsGridView = MutableStateFlow(true)
+
     /** Voluntary support prompt state. */
     val supportPromptLastShownMs = MutableStateFlow(0L)
     val supportPromptDismissed = MutableStateFlow(false)
@@ -1867,10 +1875,22 @@ object AppSettings {
         playerLayoutStyle.value = PlayerLayoutStyle.fromSetting(source.getString(KEY_PLAYER_LAYOUT_STYLE, null))
         playerBackgroundMode.value = PlayerBackgroundMode.fromSetting(source.getString(KEY_PLAYER_BACKGROUND_MODE, null))
         animatedPlayerGradient.value = source.getBoolean(KEY_ANIMATED_PLAYER_GRADIENT, false)
+        progressBarStyle.value = ProgressBarStyle.fromSetting(source.getString(KEY_PROGRESS_BAR_STYLE, null))
+        waveStylesEnabled.value = source.getBoolean(KEY_WAVE_STYLES_ENABLED, ProgressBarStyle.DEFAULT_WAVE_ENABLED)
+        unplayedTrackOpacity.value = source.getFloat(
+            KEY_UNPLAYED_TRACK_OPACITY,
+            ProgressBarStyle.DEFAULT_UNPLAYED_OPACITY,
+        ).coerceIn(ProgressBarStyle.MIN_UNPLAYED_OPACITY, ProgressBarStyle.MAX_UNPLAYED_OPACITY)
         supportPromptLastShownMs.value = source.getLong(KEY_SUPPORT_PROMPT_LAST_SHOWN_MS, 0L)
         supportPromptDismissed.value = source.getBoolean(KEY_SUPPORT_PROMPT_DISMISSED, false)
         supportPromptEnabled.value = source.getBoolean(KEY_SUPPORT_PROMPT_ENABLED, false)
         supportPromptIntervalDays.value = source.getInt(KEY_SUPPORT_PROMPT_INTERVAL_DAYS, 14).coerceIn(3, 90)
+        settingsGridView.value = source.getBoolean(KEY_SETTINGS_GRID_VIEW, true)
+    }
+
+    fun setSettingsGridView(grid: Boolean) {
+        settingsGridView.value = grid
+        prefs.edit().putBoolean(KEY_SETTINGS_GRID_VIEW, grid).apply()
     }
 
     fun setMusicBarStyle(value: MusicBarStyle) {
@@ -1929,6 +1949,37 @@ object AppSettings {
     fun setAnimatedPlayerGradient(value: Boolean) {
         animatedPlayerGradient.value = value
         prefs.edit().putBoolean(KEY_ANIMATED_PLAYER_GRADIENT, value).apply()
+    }
+
+    fun setProgressBarStyle(value: ProgressBarStyle) {
+        progressBarStyle.value = value
+        prefs.edit().putString(KEY_PROGRESS_BAR_STYLE, value.name).apply()
+    }
+
+    fun setWaveStylesEnabled(value: Boolean) {
+        waveStylesEnabled.value = value
+        prefs.edit().putBoolean(KEY_WAVE_STYLES_ENABLED, value).apply()
+    }
+
+    fun setUnplayedTrackOpacity(value: Float) {
+        val clamped = value.coerceIn(
+            ProgressBarStyle.MIN_UNPLAYED_OPACITY,
+            ProgressBarStyle.MAX_UNPLAYED_OPACITY,
+        )
+        unplayedTrackOpacity.value = clamped
+        prefs.edit().putFloat(KEY_UNPLAYED_TRACK_OPACITY, clamped).apply()
+    }
+
+    /** Restores only progress bar customization preferences to verified defaults. */
+    fun resetProgressBarDefaults() {
+        progressBarStyle.value = ProgressBarStyle.DEFAULT_STYLE
+        waveStylesEnabled.value = ProgressBarStyle.DEFAULT_WAVE_ENABLED
+        unplayedTrackOpacity.value = ProgressBarStyle.DEFAULT_UNPLAYED_OPACITY
+        prefs.edit()
+            .putString(KEY_PROGRESS_BAR_STYLE, ProgressBarStyle.DEFAULT_STYLE.name)
+            .putBoolean(KEY_WAVE_STYLES_ENABLED, ProgressBarStyle.DEFAULT_WAVE_ENABLED)
+            .putFloat(KEY_UNPLAYED_TRACK_OPACITY, ProgressBarStyle.DEFAULT_UNPLAYED_OPACITY)
+            .apply()
     }
 
     fun markSupportPromptShown(nowMs: Long = System.currentTimeMillis()) {
@@ -2550,10 +2601,14 @@ object AppSettings {
     private const val KEY_PLAYER_LAYOUT_STYLE = "player_layout_style"
     private const val KEY_PLAYER_BACKGROUND_MODE = "player_background_mode"
     private const val KEY_ANIMATED_PLAYER_GRADIENT = "animated_player_gradient"
+    private const val KEY_PROGRESS_BAR_STYLE = "progress_bar_style"
+    private const val KEY_WAVE_STYLES_ENABLED = "progress_wave_style"
+    private const val KEY_UNPLAYED_TRACK_OPACITY = "progress_track_opacity"
     private const val KEY_SUPPORT_PROMPT_LAST_SHOWN_MS = "support_prompt_last_shown_ms"
     private const val KEY_SUPPORT_PROMPT_DISMISSED = "support_prompt_dismissed"
     private const val KEY_SUPPORT_PROMPT_ENABLED = "support_prompt_enabled"
     private const val KEY_SUPPORT_PROMPT_INTERVAL_DAYS = "support_prompt_interval_days"
+    private const val KEY_SETTINGS_GRID_VIEW = "settings_grid_view"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"

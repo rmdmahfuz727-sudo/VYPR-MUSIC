@@ -69,4 +69,53 @@ class UpdateAssetSelectionTest {
         assertEquals(false, AppUpdateChecker.isExpectedPackage("com.music.bitchord", "com.dev.bitchord"))
         assertEquals(false, AppUpdateChecker.isExpectedPackage(null, "com.music.bitchord"))
     }
+
+    @Test
+    fun `evaluateReleaseJson classifies already latest, update available, and failed cleanly`() {
+        val sameVersionJson = """
+            {
+              "tag_name": "v2.3.6",
+              "html_url": "https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases/tag/v2.3.6",
+              "body": "### Highlights\n- Arc progress bar",
+              "assets": []
+            }
+        """.trimIndent()
+        val latestState = AppUpdateChecker.evaluateReleaseJson(
+            body = sameVersionJson,
+            currentVersion = "2.3.6",
+            supportedAbis = listOf("arm64-v8a"),
+            apkPrefix = "MOONWAVE-",
+        )
+        val already = latestState as AppUpdateChecker.CheckState.AlreadyLatest
+        assertEquals("2.3.6", already.latestVersion)
+        assertEquals("### Highlights\n- Arc progress bar", already.notes)
+
+        val newerVersionJson = """
+            {
+              "tag_name": "v2.4.0",
+              "html_url": "https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases/tag/v2.4.0",
+              "body": "New player animations",
+              "assets": [
+                {"name":"MOONWAVE-v2.4.0_arm64-v8a.apk","browser_download_url":"https://x/2.4-arm64.apk","state":"uploaded","digest":"sha256:${"e".repeat(64)}","size":12345}
+              ]
+            }
+        """.trimIndent()
+        val availableState = AppUpdateChecker.evaluateReleaseJson(
+            body = newerVersionJson,
+            currentVersion = "2.3.6",
+            supportedAbis = listOf("arm64-v8a"),
+            apkPrefix = "MOONWAVE-",
+        ) as AppUpdateChecker.CheckState.UpdateAvailable
+        assertEquals("2.4.0", availableState.info.version)
+        assertEquals("https://x/2.4-arm64.apk", availableState.info.apkUrl)
+        assertEquals("e".repeat(64), availableState.info.apkSha256)
+
+        val brokenState = AppUpdateChecker.evaluateReleaseJson(
+            body = "not valid json",
+            currentVersion = "2.3.6",
+            supportedAbis = emptyList(),
+            apkPrefix = "MOONWAVE-",
+        ) as AppUpdateChecker.CheckState.Failed
+        assertEquals(AppUpdateChecker.RELEASES_PAGE_URL, brokenState.fallbackReleaseUrl)
+    }
 }

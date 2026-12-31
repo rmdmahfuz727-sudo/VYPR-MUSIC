@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -205,12 +206,17 @@ internal fun PlaybackOriginCaption(
     )
 }
 
-/** How far [PlayerScrubber] draws its times above the slot they are laid out in. */
-internal val SCRUBBER_LABEL_LIFT = 9.dp
+/** Pure layout rule: decide whether narrow width or extreme font scale requires stacking timestamps below the bar. */
+internal fun shouldStackScrubberTimestamps(containerWidthDp: Float, fontScale: Float): Boolean =
+    containerWidthDp < 245f || (containerWidthDp < 290f && fontScale >= 1.35f)
+
+/** Kept at 0.dp: timestamps live in their own non-overlapping layout area rather than being pulled onto the progress canvas. */
+internal val SCRUBBER_LABEL_LIFT = 0.dp
 
 /**
- * The seek bar, with elapsed and remaining either side under it and
- * [centerLabel] — the quality badge — between them.
+ * The seek bar with dedicated non-overlapping layout regions for elapsed time (left),
+ * remaining/total time (right), the interactive progress track between them, and
+ * optional [centerLabel] (quality badge / "Mixing") cleanly anchored below.
  */
 @Composable
 internal fun PlayerScrubber(
@@ -227,11 +233,16 @@ internal fun PlayerScrubber(
     transitionWindow: ClosedFloatingPointRange<Float>?,
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
+    isPlaying: Boolean = false,
+    songKey: String = "",
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
-    val shown = shown()
+    val currentShown = shown().coerceIn(0f, 1f)
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
     val totalDuration = durationMs.takeIf { it > 0L }
+    val progressBarStyle by PlayerSettings.progressBarStyle.collectAsStateWithLifecycle()
+    val waveStylesEnabled by PlayerSettings.waveStylesEnabled.collectAsStateWithLifecycle()
+    val unplayedTrackOpacity by PlayerSettings.unplayedTrackOpacity.collectAsStateWithLifecycle()
     // Held as a State and read only inside the bar's draw: the blend republishes
     // every fade tick, and collecting it by value here would recompose the
     // scrubber and its labels thirty times a second for a change only the
@@ -240,65 +251,141 @@ internal fun PlayerScrubber(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
+    val ink = sliderInk()
+    val chrome = LocalPlayerChrome.current
+    val dodged = chrome && SCRUBBER_LABELS_DODGED
+    val timeColor = if (dodged) brightRowInk() else chromeWhite(0.65f)
+    val elapsedMs = (currentShown * durationMs).toLong().coerceAtLeast(0L)
+    val elapsedText = formatTime(elapsedMs)
+    val rightText = if (showTotalDuration && totalDuration != null) {
+        formatTime(totalDuration)
+    } else {
+        "-" + formatTime((durationMs - elapsedMs).coerceAtLeast(0L))
+    }
+    val density = LocalDensity.current
+
     Column(Modifier.fillMaxWidth()) {
-        val ink = sliderInk()
-        ThinSlider(
-            value = shown,
-            onValueChange = onScrub,
-            onValueChangeFinished = onScrubFinished,
-            loading = loading,
-            mixing = mixing,
-            mixPulse = mixPulse,
-            transitionWindow = transitionWindow,
-            vibrant = ink != null,
-            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
-            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
-            markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
-        )
+        val trackSlot: @Composable (Modifier) -> Unit = { trackModifier ->
+            Box(
+                modifier = trackModifier.defaultMinSize(minHeight = 40.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (loading || mixing || mixPulse.active) {
+                    ThinSlider(
+                        value = currentShown,
+                        onValueChange = onScrub,
+                        onValueChangeFinished = onScrubFinished,
+                        loading = loading,
+                        mixing = mixing,
+                        mixPulse = mixPulse,
+                        transitionWindow = transitionWindow,
+                        vibrant = ink != null,
+                        activeColor = ink?.active ?: MoonwaveProgressAccent,
+                        inactiveColor = (ink?.inactive ?: Color.White).copy(alpha = unplayedTrackOpacity),
+                        markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
+                    )
+                } else {
+                    StyledProgressTrack(
+                        value = { currentShown },
+                        style = progressBarStyle,
+                        waveEnabled = waveStylesEnabled,
+                        unplayedOpacity = unplayedTrackOpacity,
+                        isPlaying = isPlaying,
+                        reduceAnimation = reduceAnimation,
+                        onValueChange = onScrub,
+                        onValueChangeFinished = onScrubFinished,
+                        seedKey = songKey,
+                        durationMs = durationMs,
+                        playedColor = ink?.active ?: MoonwaveProgressAccent,
+                        unplayedBaseColor = (ink?.inactive ?: Color.White).copy(alpha = 1f),
+                        thumbColor = Color.White,
+                        transitionWindow = transitionWindow,
+                        markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
+                    )
+                }
+            }
+        }
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val stackLabels = shouldStackScrubberTimestamps(
+                containerWidthDp = maxWidth.value,
+                fontScale = density.fontScale,
+            )
+            if (stackLabels) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    trackSlot(Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (dodged) Modifier.brightRowChrome(true) else Modifier.additiveChrome(chrome)),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = elapsedText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = timeColor,
+                            softWrap = false,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = rightText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = timeColor,
+                            softWrap = false,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 40.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = elapsedText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = timeColor,
+                        softWrap = false,
+                        maxLines = 1,
+                        modifier = Modifier.then(
+                            if (dodged) Modifier.brightRowChrome(true) else Modifier.additiveChrome(chrome),
+                        ),
+                    )
+                    trackSlot(Modifier.weight(1f))
+                    Text(
+                        text = rightText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = timeColor,
+                        softWrap = false,
+                        maxLines = 1,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.then(
+                            if (dodged) Modifier.brightRowChrome(true) else Modifier.additiveChrome(chrome),
+                        ),
+                    )
+                }
+            }
+        }
+
+        // Dedicated non-overlapping center badge / "Mixing" label row below the bar.
+        val mixingShown by remember { derivedStateOf { mixPulse.cover > 0f } }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                // The slider's touch target extends well past the drawn bar,
-                // so pull the labels back up under it.
-                .offset(y = -SCRUBBER_LABEL_LIFT),
+                .padding(top = 2.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            // Dodged like the bottom row's glyphs — see [SCRUBBER_LABELS_DODGED].
-            val chrome = LocalPlayerChrome.current
-            val dodged = chrome && SCRUBBER_LABELS_DODGED
-            val timeColor = if (dodged) brightRowInk() else chromeWhite(0.55f)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (dodged) Modifier.brightRowChrome(true) else Modifier.additiveChrome(chrome)),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = formatTime((shown * durationMs).toLong()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = timeColor,
-                )
-                Text(
-                    text = if (showTotalDuration && totalDuration != null) {
-                        formatTime(totalDuration)
-                    } else {
-                        "-" + formatTime(durationMs - (shown * durationMs).toLong())
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = timeColor,
-                )
-            }
-            // Pinned to the box's own centre rather than squeezed into the gap
-            // between the two timestamps: that gap's width changes by a digit's
-            // worth every time a minute rolls over. Cross-faded with "Mixing"
-            // for as long as a blend holds the bar.
             Box(
                 modifier = Modifier
-                    .matchParentSize()
+                    .fillMaxWidth()
                     .graphicsLayer { alpha = 1f - mixPulse.cover },
             ) {
                 centerLabel()
             }
-            val mixingShown by remember { derivedStateOf { mixPulse.cover > 0f } }
             if (mixingShown) {
                 MixingLabel(mixPulse, Modifier.align(Alignment.Center))
             }
@@ -2116,7 +2203,7 @@ internal fun Modifier.bleedHorizontally(gutter: Dp): Modifier = layout { measura
     }
 }
 
-private fun formatTime(ms: Long): String {
+internal fun formatTime(ms: Long): String {
     if (ms <= 0) return "0:00"
     val minutes = TimeUnit.MILLISECONDS.toMinutes(ms)
     val seconds = TimeUnit.MILLISECONDS.toSeconds(ms) % 60

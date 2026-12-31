@@ -94,14 +94,21 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v2.3.6' }}
-          name: MOONWAVE ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v2.3.6' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v2.4.0' }}
+          name: VYPR MUSIC ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v2.4.0' }}
           files: |
             dist/MOONWAVE-release.apk
             dist/MOONWAVE-debug.apk
             dist/checksums.txt
           body: |
-            # 🌙 MOONWAVE — Android only
+            # VYPR MUSIC (formerly MOONWAVE)
+
+            - Rebranded to **VYPR MUSIC** with the new neon-lime launcher icon and transparent in-app logo (fixing the white rounded square regression).
+            - Added dark-glass cold-launch intro animation with plain black Android 12+ splash.
+            - Fixed startup lag by deferring non-essential initialization off the main thread and clamping intro frame deltas with cached blur and pre-rendered shadow.
+            - Applied Classic Player navigation transitions across all player styles and fixed custom player styles reverting on Lyrics/Queue open.
+            - Applied selected progress bar styles across all player styles (including curved Arc player).
+            - Cleaned up Profile/Settings actions (removed duplicate About tile, renamed update check option).
 
             Lead Developer: [Mahfuz Rahman](https://github.com/rmdmahfuz727-sudo)
             Repository: https://github.com/rmdmahfuz727-sudo/MOONWAVE

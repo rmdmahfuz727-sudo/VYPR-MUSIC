@@ -31,6 +31,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -311,7 +315,7 @@ import com.music.bitchord.ui.components.AppLanguageDialog
 import com.music.bitchord.ui.components.TranslationLanguageDialog
 import com.music.bitchord.ui.components.LyricsSourcesDialog
 import com.music.bitchord.ui.components.ServerEditorHost
-import com.music.bitchord.ui.components.UpdateAvailableDialog
+import com.music.bitchord.ui.components.UpdateCheckBottomSheet
 import com.music.bitchord.ui.components.WebDavConflictAlert
 import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.MoonwaveIcons
@@ -368,6 +372,7 @@ import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.LibraryViewType
 import com.music.bitchord.data.settings.LocalMusicSort
 import com.music.bitchord.ui.player.PlayerStyleGalleryOverlay
+import com.music.bitchord.ui.screens.settings.ProgressBarStyleScreen
 import com.music.bitchord.ui.screens.settings.SupportUsReminderHost
 import com.music.bitchord.ui.screens.HomeScreen
 import com.music.bitchord.ui.screens.MixesScreen
@@ -498,6 +503,7 @@ class MainActivity : AppCompatActivity() {
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
                     )
+                    com.music.bitchord.ui.intro.VyprLaunchIntroOverlay()
                 }
                 }
             }
@@ -905,6 +911,8 @@ private fun MoonwaveApp(
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
+    val updateCheckState by AppUpdateChecker.checkState.collectAsStateWithLifecycle()
+    val updateDownloadState by AppUpdateChecker.download.collectAsStateWithLifecycle()
 
     /**
      * The single gate both surfaces read, so the icon can't announce the update
@@ -3059,8 +3067,45 @@ private fun MoonwaveApp(
                                 (target.isShowAll() && initial == libraryTab)
                             if (tabSwap || libraryShowAllSwap) {
                                 EnterTransition.None togetherWith ExitTransition.None
+                            } else if (reducePlayerMotion) {
+                                fadeIn(tween(120)) togetherWith fadeOut(tween(120))
                             } else {
-                                fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                                fun AppDestination.routeDepth(): Int = when (this) {
+                                    is AppDestination.Tab -> 0
+                                    is AppDestination.Release -> 1
+                                    is AppDestination.Route -> when (entry.route) {
+                                        AppRoute.SettingsDashboard -> 2
+                                        is AppRoute.Profile -> 3
+                                        AppRoute.Settings -> 4
+                                        is AppRoute.SettingsSection -> 5
+                                        is AppRoute.SettingsChoice,
+                                        AppRoute.ProgressBarStyle,
+                                        AppRoute.Equalizer,
+                                        AppRoute.EqualizerPresets,
+                                        AppRoute.DriveBackup,
+                                        AppRoute.DriveDevices,
+                                        AppRoute.AccountScrobbling,
+                                        AppRoute.Sources,
+                                        AppRoute.ListenTogether,
+                                        AppRoute.Replay, -> 6
+                                        else -> 2
+                                    }
+                                }
+                                val forward = target.routeDepth() >= initial.routeDepth()
+                                val motionEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+                                val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
+                                    durationMillis = 210,
+                                    easing = motionEasing,
+                                )
+                                val fadeInSpec = tween<Float>(durationMillis = 180, easing = motionEasing)
+                                val fadeOutSpec = tween<Float>(durationMillis = 140, easing = motionEasing)
+                                if (forward) {
+                                    (slideInHorizontally(slideSpec) { it / 8 } + fadeIn(fadeInSpec)) togetherWith
+                                        (slideOutHorizontally(slideSpec) { -it / 12 } + fadeOut(fadeOutSpec))
+                                } else {
+                                    (slideInHorizontally(slideSpec) { -it / 12 } + fadeIn(fadeInSpec)) togetherWith
+                                        (slideOutHorizontally(slideSpec) { it / 8 } + fadeOut(fadeOutSpec))
+                                }
                             }
                         },
                         modifier = Modifier
@@ -3297,6 +3342,12 @@ private fun MoonwaveApp(
                                     onOpenAboutSection = {
                                         navigator.pushAll(AppRoute.Settings, AppRoute.SettingsSection(SettingsCategory.ABOUT))
                                     },
+                                    onOpenSources = { navigator.push(AppRoute.Sources) },
+                                    onOpenListenTogether = { navigator.push(AppRoute.ListenTogether) },
+                                    onCheckUpdates = {
+                                        showUpdateDialog = true
+                                        scope.launch { AppUpdateChecker.check(force = true) }
+                                    },
                                 )
                             } else if (pageRoute is AppRoute.Profile) {
                                 ProfileScreen(
@@ -3323,7 +3374,10 @@ private fun MoonwaveApp(
                                     onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                     onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                     updateAvailable = updateNotice,
-                                    onCheckUpdates = { scope.launch { AppUpdateChecker.check() } },
+                                    onCheckUpdates = {
+                                        showUpdateDialog = true
+                                        scope.launch { AppUpdateChecker.check(force = true) }
+                                    },
                                     onOpenProfile = { navigator.push(AppRoute.Profile()) },
                                     onOpenDriveDevices = { navigator.push(AppRoute.DriveDevices) },
                                     windowWidth = windowWidth,
@@ -3351,7 +3405,28 @@ private fun MoonwaveApp(
                                     onConfirmBitPerfect = { confirmBitPerfect = it },
                                     onConfirmFixedVolume = { confirmFixedVolume = true },
                                     onOpenPlayerStyleGallery = { showPlayerStyleGallery = true },
+                                    onOpenProgressBarStyle = { navigator.push(AppRoute.ProgressBarStyle) },
                                     contentPadding = listPadding,
+                                )
+                            } else if (pageRoute == AppRoute.ProgressBarStyle) {
+                                ProgressBarStyleScreen(
+                                    contentPadding = listPadding,
+                                    currentSong = player.song,
+                                    isPlaying = player.isPlaying,
+                                    position = player.position,
+                                    durationMs = player.durationMs,
+                                    onPlayPause = { togglePlayPause() },
+                                    onSeekFraction = { fraction ->
+                                        controller?.let { p ->
+                                            val dur = p.duration
+                                            if (dur > 0) {
+                                                p.seekTo(
+                                                    (fraction * dur).toLong()
+                                                        .coerceIn(0L, (dur - SEEK_END_GUARD_MS).coerceAtLeast(0L)),
+                                                )
+                                            }
+                                        }
+                                    },
                                 )
                             } else if (page != null) {
                                 // Local Music, Downloads and the other device folders are
@@ -4091,6 +4166,7 @@ private fun MoonwaveApp(
                             is AppRoute.SettingsSection -> stringResource(route.category.title)
                             is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                             AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+                            AppRoute.ProgressBarStyle -> stringResource(R.string.progress_bar_style)
                             AppRoute.Replay -> stringResource(R.string.replay)
                             null -> when {
                                 detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
@@ -5868,39 +5944,49 @@ private fun MoonwaveApp(
                 }
             }
 
-            // ---- Update available (once per launch; held until the welcome is done) ----
+            // ---- Update check / available modal bottom sheet ----
             if (showUpdateDialog && onboardingComplete) {
-                updateNotice?.let { update ->
-                    UpdateAvailableDialog(
-                        version = update.version,
-                        notes = update.notes,
-                        hazeState = hazeState,
-                        // A download in progress keeps running behind the closed
-                        // sheet — only the sheet itself goes away. The top bar's
-                        // update icon reopens it onto whatever state it reached.
-                        onDismiss = { showUpdateDialog = false },
-                        onDownload = {
-                            if (update.apkUrl != null) {
-                                scope.launch { AppUpdateChecker.downloadApk(context) }
-                            } else {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                                showUpdateDialog = false
-                            }
-                        },
-                        onCancelDownload = {
-                            AppUpdateChecker.cancelDownload()
-                        },
-                        onInstall = {
-                            val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
-                            ready?.let { AppUpdateChecker.installApk(context, it.file) }
-                        },
-                        onOpenReleasePage = {
-                            AppUpdateChecker.resetDownload()
+                val effectiveCheckState = if (
+                    updateCheckState is AppUpdateChecker.CheckState.Idle &&
+                    updateNotice != null
+                ) {
+                    AppUpdateChecker.CheckState.UpdateAvailable(
+                        currentVersion = BuildConfig.VERSION_NAME,
+                        info = updateNotice,
+                    )
+                } else {
+                    updateCheckState
+                }
+                UpdateCheckBottomSheet(
+                    checkState = effectiveCheckState,
+                    downloadState = updateDownloadState,
+                    onDismiss = { showUpdateDialog = false },
+                    onRetryCheck = {
+                        scope.launch { AppUpdateChecker.check(force = true) }
+                    },
+                    onDownload = { update ->
+                        if (update.apkUrl != null) {
+                            scope.launch { AppUpdateChecker.downloadApk(context) }
+                        } else {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
                             showUpdateDialog = false
-                        },
-                    )
-                }
+                        }
+                    },
+                    onCancelDownload = {
+                        AppUpdateChecker.cancelDownload()
+                    },
+                    onInstall = {
+                        val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
+                        ready?.let { AppUpdateChecker.installApk(context, it.file) }
+                    },
+                    onOpenReleasePage = { url ->
+                        AppUpdateChecker.resetDownload()
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }
+                        showUpdateDialog = false
+                    },
+                )
             }
 
             if (showLyricsSources) {

@@ -6,6 +6,7 @@ import com.music.bitchord.data.settings.MusicBarStyle
 import com.music.bitchord.data.settings.NavbarStyle
 import com.music.bitchord.data.settings.PlayerBackgroundMode
 import com.music.bitchord.data.settings.PlayerLayoutStyle
+import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.ui.navigation.AppNavigator
 import com.music.bitchord.ui.navigation.AppRoute
 import com.music.bitchord.ui.screens.SettingsCategory
@@ -151,8 +152,10 @@ class SettingsInventoryTest {
             "support_prompt_enabled" to true,
             "support_prompt_dismissed" to false,
             "support_prompt_interval_days" to 1,
+            "settings_grid_view" to false,
         )
         AppSettings.loadCustomizationPrefs(InMemorySharedPrefs(backing))
+        assertFalse(AppSettings.settingsGridView.value)
         assertEquals(MusicBarStyle.FROSTED, AppSettings.musicBarStyle.value)
         assertFalse(AppSettings.musicBarBlurEnabled.value)
         assertEquals(32f, AppSettings.musicBarBlurIntensity.value)
@@ -166,6 +169,59 @@ class SettingsInventoryTest {
         assertTrue(AppSettings.animatedPlayerGradient.value)
         assertTrue(AppSettings.supportPromptEnabled.value)
         assertEquals(3, AppSettings.supportPromptIntervalDays.value)
+    }
+
+    @Test
+    fun all15ProgressBarStylesParseAndSearchWithoutDuplicates() {
+        assertEquals(15, ProgressBarStyle.entries.size)
+        ProgressBarStyle.entries.forEach { style ->
+            assertEquals(style, ProgressBarStyle.fromSetting(style.name))
+            assertEquals(style, ProgressBarStyle.fromSetting(style.displayName))
+        }
+        assertEquals(ProgressBarStyle.CLASSIC, ProgressBarStyle.fromSetting("nonexistent"))
+        assertEquals(ProgressBarStyle.STRETCH_PILL, ProgressBarStyle.fromSetting("stretchPill"))
+        assertEquals(ProgressBarStyle.BOWED_STRING, ProgressBarStyle.fromSetting("Bowed String"))
+
+        assertEquals(
+            SettingDestination.Route(AppRoute.ProgressBarStyle),
+            SettingsInventory.byId("progress_bar_style")?.destination,
+        )
+        assertEquals(
+            SettingsCategory.NOW_PLAYING,
+            SettingsInventory.byId("wave_styles_enabled")?.category,
+        )
+        assertEquals(
+            SettingsCategory.NOW_PLAYING,
+            SettingsInventory.byId("unplayed_track_opacity")?.category,
+        )
+
+        val queries = listOf("progress bar", "marble", "skyline", "slinky", "meadow", "opacity", "wave")
+        queries.forEach { q ->
+            val hits = SettingsInventory.search(q) { "res_$it" }
+            assertEquals("Duplicate results for '$q'", hits.map { it.id }.toSet().size, hits.size)
+            assertTrue("Expected hits for '$q'", hits.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun progressBarOpacityLoadsAndClampsSafely() {
+        val backing = mutableMapOf<String, Any?>(
+            "progress_bar_style" to "MARBLE",
+            "progress_wave_style" to false,
+            "progress_track_opacity" to 0.01f,
+        )
+        AppSettings.loadCustomizationPrefs(InMemorySharedPrefs(backing))
+        assertEquals(ProgressBarStyle.MARBLE, AppSettings.progressBarStyle.value)
+        assertFalse(AppSettings.waveStylesEnabled.value)
+        assertEquals(ProgressBarStyle.MIN_UNPLAYED_OPACITY, AppSettings.unplayedTrackOpacity.value, 0.0001f)
+
+        backing["progress_track_opacity"] = 2.5f
+        backing["progress_bar_style"] = "meadow"
+        backing["progress_wave_style"] = true
+        AppSettings.loadCustomizationPrefs(InMemorySharedPrefs(backing))
+        assertEquals(ProgressBarStyle.MEADOW, AppSettings.progressBarStyle.value)
+        assertTrue(AppSettings.waveStylesEnabled.value)
+        assertEquals(ProgressBarStyle.MAX_UNPLAYED_OPACITY, AppSettings.unplayedTrackOpacity.value, 0.0001f)
     }
 
     @Test
