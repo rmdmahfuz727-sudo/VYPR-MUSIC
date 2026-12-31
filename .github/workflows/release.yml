@@ -111,7 +111,7 @@ jobs:
             - Cleaned up Profile/Settings actions (removed duplicate About tile, renamed update check option).
 
             Lead Developer: [Mahfuz Rahman](https://github.com/rmdmahfuz727-sudo)
-            Repository: https://github.com/rmdmahfuz727-sudo/MOONWAVE
+            Repository: https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC
 
             Signed with the MOONWAVE release key configured in this repository's secrets.
         env:

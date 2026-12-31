@@ -75,7 +75,7 @@ class UpdateAssetSelectionTest {
         val sameVersionJson = """
             {
               "tag_name": "v2.3.6",
-              "html_url": "https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases/tag/v2.3.6",
+              "html_url": "https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases/tag/v2.3.6",
               "body": "### Highlights\n- Arc progress bar",
               "assets": []
             }
@@ -93,7 +93,7 @@ class UpdateAssetSelectionTest {
         val newerVersionJson = """
             {
               "tag_name": "v2.4.0",
-              "html_url": "https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases/tag/v2.4.0",
+              "html_url": "https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases/tag/v2.4.0",
               "body": "New player animations",
               "assets": [
                 {"name":"MOONWAVE-v2.4.0_arm64-v8a.apk","browser_download_url":"https://x/2.4-arm64.apk","state":"uploaded","digest":"sha256:${"e".repeat(64)}","size":12345}

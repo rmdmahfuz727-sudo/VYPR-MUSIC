@@ -31,8 +31,8 @@ import java.io.FileOutputStream
 
 /** Configurable community and contributor destinations for MOONWAVE. */
 object CommunityConfig {
-    const val MOONWAVE_GITHUB_URL = "https://github.com/rmdmahfuz727-sudo/MOONWAVE"
-    const val MOONWAVE_ISSUES_URL = "https://github.com/rmdmahfuz727-sudo/MOONWAVE/issues"
+    const val MOONWAVE_GITHUB_URL = "https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC"
+    const val MOONWAVE_ISSUES_URL = "https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/issues"
     const val BITCHORD_GITHUB_URL = "https://github.com/kushagrasinghx/BitChord"
     const val MOCHY_GITHUB_URL = "https://github.com/realidkroo/mochy-music"
 

@@ -2481,7 +2481,7 @@ fun SettingsScreen(
                         )
                     },
                     onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rmdmahfuz727-sudo/MOONWAVE")))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC")))
                     },
                 )
             }
@@ -2547,7 +2547,7 @@ fun SettingsScreen(
                 TextButton(
                     onClick = {
                         showLicenseDialog = false
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rmdmahfuz727-sudo/MOONWAVE")))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC")))
                     },
                 ) {
                     Text(stringResource(R.string.about_view_repo))

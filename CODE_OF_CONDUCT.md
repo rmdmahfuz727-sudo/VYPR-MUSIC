@@ -16,7 +16,7 @@ The following behaviors are unacceptable within the project:
 
 ## Reporting
 If you experience or witness unacceptable behavior, report it to the MOONWAVE project maintainer via the repository's GitHub Issues or security advisories:
-- GitHub: https://github.com/rmdmahfuz727-sudo/MOONWAVE/issues
+- GitHub: https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/issues
 
 Reports will be handled privately and with appropriate discretion.
 

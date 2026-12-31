@@ -54,10 +54,10 @@ object AppUpdateChecker {
     private const val CACHE_SUBDIR = "updates"
 
     internal const val RELEASES_PAGE_URL =
-        "https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases"
+        "https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases"
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/rmdmahfuz727-sudo/MOONWAVE/releases/latest"
+        "https://api.github.com/repos/rmdmahfuz727-sudo/VYPR-MUSIC/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 

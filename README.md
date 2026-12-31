@@ -13,9 +13,9 @@
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/rmdmahfuz727-sudo/MOONWAVE?style=for-the-badge&labelColor=0d1117)](https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases)
-[![License](https://img.shields.io/github/license/rmdmahfuz727-sudo/MOONWAVE?style=for-the-badge&labelColor=0d1117)](https://github.com/rmdmahfuz727-sudo/MOONWAVE/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/rmdmahfuz727-sudo/MOONWAVE/total?style=for-the-badge&labelColor=0d1117)](https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases)
+[![Latest release](https://img.shields.io/github/v/release/rmdmahfuz727-sudo/VYPR-MUSIC?style=for-the-badge&labelColor=0d1117)](https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases)
+[![License](https://img.shields.io/github/license/rmdmahfuz727-sudo/VYPR-MUSIC?style=for-the-badge&labelColor=0d1117)](https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/blob/main/LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/rmdmahfuz727-sudo/VYPR-MUSIC/total?style=for-the-badge&labelColor=0d1117)](https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases)
 
 <br/>
 
@@ -84,9 +84,9 @@
 
 <h1><a id="download"></a>Download</h1>
 
-<a href="https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
+<a href="https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
 
-Grab the latest APK from the [Releases](https://github.com/rmdmahfuz727-sudo/MOONWAVE/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
+Grab the latest APK from the [Releases](https://github.com/rmdmahfuz727-sudo/VYPR-MUSIC/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
 
 
 </div>
